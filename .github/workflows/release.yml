@@ -1,9 +1,9 @@
 name: Release
 
 # Auto-release: every push to main runs the full CI suite, then publishes to
-# crates.io and PyPI iff pyproject.toml's version has no matching `vX.Y.Z` tag
+# PyPI and crates.io iff pyproject.toml's version has no matching `vX.Y.Z` tag
 # yet. So a release is just "bump the version (+ CHANGELOG) in a PR and merge
-# it"; the tag and GitHub Release are created here after both succeeded.
+# it"; the tag and GitHub Release are created here after the PyPI publish.
 on:
   push:
     branches: [main]
@@ -11,6 +11,10 @@ on:
     inputs:
       dry_run:
         description: "Report whether a release would happen without publishing/tagging anything"
+        type: boolean
+        default: false
+      publish_crate:
+        description: "Publish only the crates.io crate for the current version (retry after the crates job failed; PyPI and the tag are untouched)"
         type: boolean
         default: false
 
@@ -135,9 +139,11 @@ jobs:
           name: wheels-sdist
           path: dist
 
-  # Published before PyPI and the tag: if it fails, nothing else is released
-  # and a re-run of the workflow retries it. A re-run after a later failure
-  # skips it, since the version is already on crates.io.
+  # Independent of the PyPI release: a failure here (for example before the
+  # crates.io setup below is done) never blocks the wheels, it only shows up as
+  # a failed run. Once the tag exists `plan` stops releasing, so retry with a
+  # manual run and `publish_crate` ticked. Already-published versions are
+  # skipped, so retrying is always safe.
   #
   # Auth: crates.io trusted publishing (OIDC), no stored token. crates.io
   # cannot configure that for a crate that does not exist yet, so the very
@@ -147,7 +153,10 @@ jobs:
   # environment crates-io) and delete the secret.
   crates:
     name: Publish to crates.io
-    needs: [plan, linux, macos, windows, sdist]
+    needs: plan
+    if: >-
+      inputs.dry_run != true &&
+      (needs.plan.outputs.release == 'true' || inputs.publish_crate == true)
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -181,7 +190,7 @@ jobs:
         run: cargo publish --locked
 
   publish:
-    needs: [plan, linux, macos, windows, sdist, crates]
+    needs: [plan, linux, macos, windows, sdist]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
