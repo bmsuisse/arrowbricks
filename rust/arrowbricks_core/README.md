@@ -47,8 +47,8 @@ REST API), concurrency, timeouts and retries; `with_token_provider` takes a
 callback instead of a static token. Runnable version:
 [`examples/query.rs`](examples/query.rs). No Python is involved: the `python`,
 `extension-module` and `large-block-alloc` features are all off by default.
-Background chunk fetching runs on a tokio runtime the crate owns, so you can
-await its futures from any executor.
+Call it from inside a tokio runtime (any flavor): the HTTP client and the
+chunk workers need one.
 
 ## Build
 

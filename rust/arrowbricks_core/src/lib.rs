@@ -34,8 +34,11 @@
 //!
 //! # Runtime
 //!
-//! Background work (chunk downloads, heartbeats) runs on a tokio runtime this
-//! crate owns, so you can await its futures from any executor.
+//! Call it from inside a tokio runtime (any flavor): the HTTP client, the chunk
+//! download workers and the blocking decode tasks all need one, and they run on
+//! the runtime you are in. Only tasks that must outlive the caller's future,
+//! such as cancel and close requests, are spawned onto a small runtime this
+//! crate owns.
 //!
 //! # Features
 //!

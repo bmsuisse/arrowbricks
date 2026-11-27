@@ -1,11 +1,13 @@
-//! Where this crate's background work runs (chunk downloads, heartbeats,
-//! cancellation, event delivery).
+//! Where the tasks that must outlive the caller's future run (cancel and close
+//! requests, heartbeat ticks, event delivery).
 //!
 //! With the `python` feature this is `pyo3-async-runtimes`' global runtime, so
 //! spawned tasks share it with `future_into_py` and Python task-locals keep
-//! propagating. Without it the crate owns a small multi-thread runtime, which
-//! means callers may drive the returned futures from any executor, including a
-//! current-thread tokio runtime.
+//! propagating. Without it the crate owns a small multi-thread runtime, so
+//! those tasks still run when the caller's runtime is current-thread or is
+//! being dropped. Everything else (chunk download workers, blocking decodes)
+//! uses plain `tokio::spawn` and runs on the caller's runtime, which therefore
+//! has to be a tokio one.
 
 use std::future::Future;
 

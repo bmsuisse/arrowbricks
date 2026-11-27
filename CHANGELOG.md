@@ -9,7 +9,9 @@ release workflow and version as the wheel. No change to the Python package.
   `large-block-alloc` through `[tool.maturin]`.
 - New `pipeline::execute`, which picks Thrift, SEA or SEA with inline-first from
   the client's protocol (the Python `Client.execute` uses it too).
-- Background tasks run on a runtime the crate owns when built without `python`.
+- Built without `python`, tasks that must outlive the caller's future (cancel and
+  close requests) run on a small runtime the crate owns; the rest needs the
+  caller to be inside a tokio runtime.
 ## 6.4.0 2026-11-19
 New `DatabricksClient.download_volume_file(volume_path) -> bytes`: read a Unity
 Catalog volume file via the Files API. One GET on the pooled connection (no
