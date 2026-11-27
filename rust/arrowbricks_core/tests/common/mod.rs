@@ -29,7 +29,7 @@ pub async fn wait_for_calls(calls: &AtomicUsize, want: usize) {
 }
 
 /// A `TokenProvider` that checks every token request runs in the call
-/// context the test set up -- what `lib.rs`'s `PyTokenProvider` relies on to
+/// context the test set up -- what `python.rs`'s `PyTokenProvider` relies on to
 /// find the caller's asyncio event loop. Counts all requests and the ones
 /// that came without (or with a different) context.
 #[allow(dead_code)] // not every test binary that includes `common` uses it
@@ -80,7 +80,7 @@ impl arrowbricks_core::client::TokenProvider for ContextCheckingToken {
     }
 }
 
-/// Drives `execute_ndjson_stream` the way `lib.rs`'s `stream_ndjson_lines`
+/// Drives `execute_ndjson_stream` the way `python.rs`'s `stream_ndjson_lines`
 /// iterator does -- the submit inside a `HeartbeatWait` (a task spawned on
 /// another runtime), then every chunk -- all inside `ctx`, the call context
 /// the Python entry point sets. Returns every NDJSON line.

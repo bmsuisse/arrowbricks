@@ -151,7 +151,7 @@ impl DbClient {
             // actually received off the wire, which is exactly the smaller,
             // (usually) LZ4-compressed size `compress_results` exists to
             // shrink -- see `QueryStats.bytes_downloaded`'s own doc comment
-            // in `lib.rs`.
+            // in `python.rs`.
             stats.bytes_downloaded.fetch_add(bytes.len() as u64, Ordering::Relaxed);
             if !compressed {
                 return Ok(bytes);

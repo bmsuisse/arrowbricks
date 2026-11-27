@@ -1854,7 +1854,7 @@ async fn thrift_concurrent_single_link_queries_stay_correct_under_split_contenti
 // Server-side cancellation (2026-08-11 design doc): `heartbeat::HeartbeatWait`'s
 // two trigger points (`tick()`'s own `total_timeout_s` branch, and `Drop`
 // while still genuinely in flight) each fire `CancelOperation` via
-// `pipeline::cancel_hook` -- exactly the mechanism `lib.rs`'s
+// `pipeline::cancel_hook` -- exactly the mechanism `python.rs`'s
 // `PyResultSet::fetchall_arrow_streamed` wires up, but constructed directly
 // here so it's testable with no PyO3/Python involved at all.
 // ============================================================================

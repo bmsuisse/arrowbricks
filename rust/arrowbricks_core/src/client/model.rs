@@ -68,7 +68,7 @@ pub enum CancelHandle {
 /// increments per request is cheap enough not to bother gating behind
 /// `on_event.is_some()` (unlike the actual callback dispatch itself, which
 /// is skipped entirely when there's nothing to receive it -- see
-/// `DbClient::on_event`/`QueryStats`' own doc comment in `lib.rs`).
+/// `DbClient::on_event`/`QueryStats`' own doc comment in `python.rs`).
 ///
 /// `outcome` doubles as the signal `Drop`-based abandonment detection (in
 /// `pipeline/stats.rs`'s `PoisonOnDrop`/`ReportOnDrop`) uses to tell a
@@ -197,7 +197,7 @@ impl QueryStatsAccumulator {
 }
 
 /// One query's worth of timing/counters, handed to `EventSink::on_event`
-/// exactly once, at completion -- see `lib.rs`'s `QueryStats` (the
+/// exactly once, at completion -- see `python.rs`'s `QueryStats` (the
 /// PyO3-exposed shape this converts into) for the full field-by-field
 /// rationale.
 #[derive(Debug, Clone)]
@@ -216,9 +216,9 @@ pub struct QueryStatsData {
 
 /// Bridges a Python `on_event` callable (sync or async, matching
 /// `token_provider`'s own `PyTokenProvider`/`TokenProvider` pattern in
-/// `lib.rs`) into Rust's `client::EventSink` trait. Kept generic (no PyO3
+/// `python.rs`) into Rust's `client::EventSink` trait. Kept generic (no PyO3
 /// here) for the same reason `TokenProvider` is -- the PyO3-specific
-/// dispatch lives in `lib.rs`.
+/// dispatch lives in `python.rs`.
 ///
 /// **Fire-and-forget by construction, not by convention**: unlike
 /// `TokenProvider::get_token` (awaited inline, so a broken token provider

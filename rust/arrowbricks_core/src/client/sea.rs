@@ -651,7 +651,7 @@ impl SessionCheckin<'_> {
                 // Discarded sessions are closed server-side too, not left to
                 // the idle TTL (see `session_pool`'s doc comment).
                 let client = self.client.clone();
-                pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+                crate::runtime::spawn(in_call_context(async move {
                     client.delete_session(&id).await;
                 }));
             }

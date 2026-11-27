@@ -72,7 +72,7 @@ pub struct ResultStream {
     /// without reaching its own end -- see that guard's doc comment.
     pub(crate) poisoned: bool,
     /// Enough to fire a best-effort server-side cancel -- see
-    /// `client::CancelHandle`'s own doc comment. Read (cloned) by `lib.rs`
+    /// `client::CancelHandle`'s own doc comment. Read (cloned) by `python.rs`
     /// at construction time to build the `on_cancel` hook `heartbeat.rs`'s
     /// `HeartbeatWait`/`HeartbeatStream` fire on `total_timeout_s`/
     /// cancellation, without needing to lock this stream's own
@@ -514,7 +514,7 @@ pub async fn run_pipeline(
     parameters: Option<Value>,
 ) -> Result<ExecuteResult, ApiError> {
     // `run_pipeline` is the eager, one-shot path -- not reachable from
-    // Python (`lib.rs` never calls it; only this crate's own test suite
+    // Python (`python.rs` never calls it; only this crate's own test suite
     // does), so it has no `CancelHandle`/`StatsReporter`/`on_event` wiring
     // of its own. It still needs *a* `QueryStatsAccumulator` to satisfy
     // `execute_arrow_statement`/`fetch_chunks_with_backpressure`'s own

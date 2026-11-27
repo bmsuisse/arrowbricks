@@ -78,7 +78,7 @@ impl Drop for ThriftSessionOnDrop<'_> {
                 .thrift_checkin_session(self.catalog, self.schema, session.clone(), false);
         }
         let client = self.client.clone();
-        pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+        crate::runtime::spawn(in_call_context(async move {
             client.thrift_close_session_raw(&session).await;
         }));
     }
@@ -101,7 +101,7 @@ impl Drop for AbandonedSubmitCancel {
             return;
         };
         let client = self.client.clone();
-        pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+        crate::runtime::spawn(in_call_context(async move {
             if let Ok(Ok(resp)) = task.await
                 && let Some(operation) = resp.operation_handle
             {
@@ -118,7 +118,7 @@ async fn submit_and_await_thrift_statement(
     parameters: Option<&Value>,
     stats: &Arc<QueryStatsAccumulator>,
 ) -> Result<ThriftStatementReady, ApiError> {
-    let task = pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context({
+    let task = crate::runtime::spawn(in_call_context({
         let (client, session, statement, parameters, stats) = (
             client.clone(),
             session.clone(),
@@ -446,7 +446,7 @@ async fn submit_thrift_with_concurrency(
                 // server-side too instead of leaving it to the idle TTL.
                 let client = client.clone();
                 let discarded = session.clone();
-                pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+                crate::runtime::spawn(in_call_context(async move {
                     client.thrift_close_session_raw(&discarded).await;
                 }));
             }

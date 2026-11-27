@@ -143,7 +143,7 @@ impl<T: Send + 'static> HeartbeatWait<T> {
         F: std::future::Future<Output = Result<T, ApiError>> + Send + 'static,
     {
         Self {
-            handle: Some(pyo3_async_runtimes::tokio::get_runtime().spawn(crate::client::in_call_context(fut))),
+            handle: Some(crate::runtime::spawn(crate::client::in_call_context(fut))),
             deadline: total_timeout_s.map(|s| Instant::now() + Duration::from_secs_f64(s)),
             total_timeout_s,
             heartbeat_interval,
@@ -161,7 +161,7 @@ impl<T: Send + 'static> HeartbeatWait<T> {
     /// on a clean `Ready`/`Err` completion of the wrapped future itself.
     ///
     /// The `bool` argument distinguishes the two triggers for the caller's
-    /// own benefit (`lib.rs`'s hook records "timeout" vs "cancelled" into
+    /// own benefit (`python.rs`'s hook records "timeout" vs "cancelled" into
     /// `QueryStatsAccumulator` *before* firing the actual cancel RPC/REST
     /// call) -- by the time this fires, the wrapped future may already be
     /// mid-drop or fully gone, so this is the last point anything outside
@@ -282,8 +282,7 @@ impl<T: Send + 'static> HeartbeatStream<T> {
         F: FnOnce() -> NextItemFuture<T>,
     {
         if self.current.is_none() {
-            self.current =
-                Some(pyo3_async_runtimes::tokio::get_runtime().spawn(crate::client::in_call_context(spawn_next())));
+            self.current = Some(crate::runtime::spawn(crate::client::in_call_context(spawn_next())));
         }
 
         let wait_for = check_deadline_or_wait(

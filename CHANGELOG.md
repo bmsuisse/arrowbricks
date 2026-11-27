@@ -1,4 +1,15 @@
 # Changelog
+## Unreleased
+The Rust core is now published to crates.io as `arrowbricks_core`, from the same
+release workflow and version as the wheel. No change to the Python package.
+
+- The PyO3 bindings sit behind a `python` feature; `extension-module` implies it.
+  The crate's default features are now empty, so a Rust dependency gets no
+  Python code and no global allocator. The wheel enables `extension-module` and
+  `large-block-alloc` through `[tool.maturin]`.
+- New `pipeline::execute`, which picks Thrift, SEA or SEA with inline-first from
+  the client's protocol (the Python `Client.execute` uses it too).
+- Background tasks run on a runtime the crate owns when built without `python`.
 ## 6.4.0 2026-11-19
 New `DatabricksClient.download_volume_file(volume_path) -> bytes`: read a Unity
 Catalog volume file via the Files API. One GET on the pooled connection (no

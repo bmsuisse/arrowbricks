@@ -343,13 +343,13 @@ fn take_page(pending: &mut VecDeque<RecordBatch>, max_rows: usize) -> Vec<Record
 }
 
 /// Submit -> poll -> start background chunk fetching for the chunk-at-a-time
-/// stream above. `lib.rs`'s `PyNdjsonStreamIter` runs this under a
+/// stream above. `python.rs`'s `PyNdjsonStreamIter` runs this under a
 /// `HeartbeatWait` sharing the stream's `total_timeout_s` budget, so the
 /// submit/poll wait gets heartbeats and a timeout too; abandoning it
 /// cancels the statement server-side (`CancelInFlightOnDrop`).
 ///
 /// **Branches on `client.protocol`, same as `PyDbClient::execute`'s own
-/// dispatch (`lib.rs`) -- found missing entirely during a later review
+/// dispatch (`python.rs`) -- found missing entirely during a later review
 /// pass, not caught by any test.** This function unconditionally submitted
 /// via SEA (`execute_arrow_statement`) regardless of `protocol=`, so every
 /// caller on `protocol="thrift"` (the default) got NDJSON streaming over

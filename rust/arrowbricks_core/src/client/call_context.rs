@@ -1,7 +1,7 @@
 //! Per-call context that follows a statement into every task it spawns.
 //!
 //! A `TokenProvider` (or `EventSink`) backed by a caller's own runtime may
-//! need to know *which call* it is serving -- `lib.rs`'s `PyTokenProvider`
+//! need to know *which call* it is serving -- `python.rs`'s `PyTokenProvider`
 //! needs the asyncio event loop of the Python coroutine that started the
 //! statement, so it can run an async `token_provider` on that loop. The
 //! caller sets that context once, at the entry point (`with_call_context`),
@@ -15,7 +15,7 @@
 //! loop").
 //!
 //! The context is opaque here (`Arc<dyn Any>`) so this module stays free of
-//! PyO3, like the rest of `client`; `lib.rs` stores a `TaskLocals` in it and
+//! PyO3, like the rest of `client`; `python.rs` stores a `TaskLocals` in it and
 //! downcasts it back.
 
 use std::any::Any;

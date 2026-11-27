@@ -18,11 +18,11 @@ use crate::client::{
 
 /// Builds the closure `heartbeat::HeartbeatWait::with_cancel`/
 /// `heartbeat::HeartbeatStream::with_cancel` fire on `total_timeout_s`/
-/// cancellation -- shared by `lib.rs`'s `PyResultSet::fetchall_arrow_streamed`
+/// cancellation -- shared by `python.rs`'s `PyResultSet::fetchall_arrow_streamed`
 /// and `PyNdjsonStreamIter`'s `Running` state, the two Rust-side wrappers
 /// this design's cancellation feature plugs into (see `heartbeat.rs`'s own
 /// doc comments for exactly which two triggers that is). Lives here, not in
-/// `lib.rs`, specifically so this -- the actual mechanism those two triggers
+/// `python.rs`, specifically so this -- the actual mechanism those two triggers
 /// fire -- is constructible (and therefore testable against a real mock
 /// HTTP/Thrift server) from a plain `#[tokio::test]` with no PyO3/Python
 /// involved at all; see `tests/wiremock_pipeline.rs`/`tests/wiremock_thrift.rs`'s
@@ -47,7 +47,7 @@ pub fn cancel_hook(
         let ctx = current_call_context().or(built_in);
         // Bare statement, not `let _ = ...` -- see `PyEventSink::on_event`'s
         // identical comment on why (clippy's `let_underscore_future`).
-        pyo3_async_runtimes::tokio::get_runtime().spawn(with_call_context(ctx, async move {
+        crate::runtime::spawn(with_call_context(ctx, async move {
             client.cancel_statement(&handle).await;
         }));
     }
@@ -70,7 +70,7 @@ impl Drop for CancelInFlightOnDrop<'_> {
     fn drop(&mut self) {
         if let Some(handle) = self.stats.take_in_flight() {
             let client = self.client.clone();
-            pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+            crate::runtime::spawn(in_call_context(async move {
                 client.cancel_statement(&handle).await;
             }));
         }

@@ -8,7 +8,7 @@
 use reqwest::StatusCode;
 
 /// Coarse classification of *why* an `ApiError` happened, carried across the
-/// PyO3 boundary (`lib.rs`'s `api_error_to_pyerr`) so a Python caller can
+/// PyO3 boundary (`python.rs`'s `api_error_to_pyerr`) so a Python caller can
 /// programmatically distinguish "safe to retry" from "don't retry" from "auth
 /// problem" instead of regex-parsing `.message` text -- see AGENTS.md's
 /// "typed error taxonomy" entry (2026-08-11) for the design discussion.
@@ -18,7 +18,7 @@ use reqwest::StatusCode;
 /// credential, don't just retry the same one) and `Statement` (the SQL
 /// itself failed/was canceled server-side, retrying identically will fail
 /// identically). Everything else (network blips, generic parse/decode
-/// failures, internal invariant violations) stays `Other` -- `lib.rs` maps
+/// failures, internal invariant violations) stays `Other` -- `python.rs` maps
 /// `Other` + `transient` to a `TransientError`, `Other` + `!transient` to the
 /// plain `ArrowbricksError` base.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

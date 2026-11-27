@@ -10,12 +10,45 @@ cloud-fetch chunks by default (`result_compression: "LZ4_FRAME"`, matching
 at runtime, no rebuild needed) and transparently decompresses them
 (`lz4_flex`, pure Rust) right after download -- less data over the wire,
 ~2x faster chunk-fetch time measured against a real 120-column/100k-row
-table. This crate builds into the same wheel as the
-top-level `arrowbricks` package, as its compiled submodule `arrowbricks._core`
-(see the repo root `pyproject.toml`'s `[tool.maturin]`) -- it is not published
-to PyPI on its own. `arrowbricks`'s own `Cursor`/`DatabricksClient`/
-`stream_query_json` all delegate to it directly; this README is for working
-with the compiled extension on its own terms, or on the crate itself.
+table.
+
+The crate is published on [crates.io](https://crates.io/crates/arrowbricks_core)
+as a plain Rust library, and is also what the `arrowbricks` Python package is
+built from: with the `python` feature it compiles into that wheel as its
+submodule `arrowbricks._core` (see the repo root `pyproject.toml`'s
+`[tool.maturin]`). `arrowbricks`'s own `Cursor`/`DatabricksClient`/
+`stream_query_json` all delegate to it directly.
+
+## Use from Rust
+
+```toml
+[dependencies]
+arrowbricks_core = "6"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+```rust,no_run
+use std::sync::Arc;
+use arrowbricks_core::client::DbClient;
+use arrowbricks_core::pipeline;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Arc::new(DbClient::new("adb-123.azuredatabricks.net", "warehouse-id", "token"));
+    let mut result = pipeline::execute(client, "SELECT 1 AS one", None, None, None, false).await?;
+    let (batches, _schema) = result.fetchall_arrow().await?;
+    println!("{} batch(es)", batches.len());
+    Ok(())
+}
+```
+
+`DbClient`'s `with_*` builders set the protocol (Thrift by default, or the
+REST API), concurrency, timeouts and retries; `with_token_provider` takes a
+callback instead of a static token. Runnable version:
+[`examples/query.rs`](examples/query.rs). No Python is involved: the `python`,
+`extension-module` and `large-block-alloc` features are all off by default.
+Background chunk fetching runs on a tokio runtime the crate owns, so you can
+await its futures from any executor.
 
 ## Build
 
@@ -125,10 +158,11 @@ Runnable version: [`examples/fastapi_sse.py`](examples/fastapi_sse.py).
 ## Testing
 
 ```bash
-cargo test --no-default-features
+cargo test                                      # the crate as a Rust dependency
+cargo test --features python,large-block-alloc  # plus the PyO3 bindings
 ```
 
-(`--no-default-features` disables `extension-module`, which otherwise skips
+(Use `python`, not `extension-module`, for the second: `extension-module` skips
 linking against libpython -- correct for the cdylib maturin ships, wrong for
 a plain `cargo test` binary. See `Cargo.toml`'s `[features]` comment.)
 

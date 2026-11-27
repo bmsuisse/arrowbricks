@@ -1542,7 +1542,7 @@ async fn close_all_sessions_deletes_every_idle_pooled_session() {
 // Server-side cancellation (2026-08-11 design doc): `heartbeat::HeartbeatWait`'s
 // two trigger points (`tick()`'s own `total_timeout_s` branch, and `Drop`
 // while still genuinely in flight) each fire `POST .../cancel` via
-// `pipeline::cancel_hook` -- exactly the mechanism `lib.rs`'s
+// `pipeline::cancel_hook` -- exactly the mechanism `python.rs`'s
 // `PyResultSet::fetchall_arrow_streamed` wires up, but constructed directly
 // here so it's testable with no PyO3/Python involved at all. See
 // `wiremock_thrift.rs`'s identically-shaped pair of tests for the Thrift
@@ -1916,7 +1916,7 @@ async fn sea_dropping_a_partly_read_result_aborts_in_flight_downloads() {
 // Call context (5.2.1): every token request made for a call -- including the
 // ones from tasks spawned for it (the heartbeat-wrapped submit, chunk
 // workers, a cancel fired after the call's own task is gone) -- must see the
-// context the entry point set. `lib.rs` keeps the caller's asyncio event loop
+// context the entry point set. `python.rs` keeps the caller's asyncio event loop
 // there; without it, an async `token_provider` on a cold client failed with
 // "no running event loop" (`stream_query_json`'s submit runs in a spawned
 // task). See `tests/test_token_provider_event_loop.py` for the Python side.

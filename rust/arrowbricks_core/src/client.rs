@@ -10,7 +10,7 @@
 //!   `pipeline.rs` (`CancelHandle`, `QueryStatsAccumulator`/`QueryStatsData`/
 //!   `EventSink`, `ChunkMeta`/`StatementSubmitResult`/`InlineOrExternal`/
 //!   `ChunkItem`, `ColumnDescription`).
-//! - `call_context` -- the per-call context (`lib.rs` keeps the caller's
+//! - `call_context` -- the per-call context (`python.rs` keeps the caller's
 //!   asyncio event loop in it) that every task spawned for a call inherits.
 //! - `download` -- downloading/decompressing one cloud-fetch external link,
 //!   shared by both backends' chunk-fetch workers.
@@ -72,7 +72,7 @@ struct WarehouseStatusBody {
 /// Callable[[], str | Awaitable[str]] | None`. Kept generic (no PyO3 here)
 /// so this module stays Python-agnostic, same reasoning as its own module
 /// doc comment; the PyO3-specific bridging for a Python callable lives in
-/// `lib.rs`. Called on every request, no caching here -- matches
+/// `python.rs`. Called on every request, no caching here -- matches
 /// `_bearer_token`'s own contract ("if your provider is expensive to call,
 /// cache/refresh inside it").
 pub type TokenFuture = std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, ApiError>> + Send>>;
@@ -127,7 +127,7 @@ const RETRY_MAX_WAIT_S: f64 = 20.0;
 ///
 /// `DbClient::new`'s own internal struct literal initializes `protocol:
 /// Protocol::Thrift` too, matching this crate's real user-facing default one
-/// layer up (`lib.rs`'s `PyDbClient::new` `#[pyo3(signature = ...)]` and
+/// layer up (`python.rs`'s `PyDbClient::new` `#[pyo3(signature = ...)]` and
 /// `client.py`'s `DatabricksClient.__init__`, which both default their own
 /// `protocol` kwarg to `"thrift"`) -- deliberately kept as one single
 /// default rather than two independently-set ones that happened to agree:
@@ -652,7 +652,7 @@ impl DbClient {
     /// Same retry loop as `retry_call`, plus an optional `retry_count`
     /// counter -- `Some` only for calls that are part of one query's own
     /// submit/poll/chunk-fetch path (see `QueryStats.retry_count`'s own doc
-    /// comment in `lib.rs`); session pool management, volume file ops, and
+    /// comment in `python.rs`); session pool management, volume file ops, and
     /// the fire-and-forget cancel/close RPCs all stay on plain `retry_call`
     /// (`None`), since a retry there isn't attributable to any one query the
     /// way a statement's own submit/poll/chunk-fetch retries are. Reads
