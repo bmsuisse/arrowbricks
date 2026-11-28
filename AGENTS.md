@@ -32,7 +32,7 @@ uv run ruff check .
 uv run ty check src tests
 ```
 
-`cargo test --no-default-features` (from `rust/arrowbricks_core/`) runs the crate's own unit/integration tests without building the PyO3 extension module at all -- faster than a full maturin build for iterating on Rust-only logic (reorder buffer, heartbeat primitives, NDJSON encoding).
+`cargo test --locked` (from `rust/arrowbricks_core/`) runs the native client suite without Python. Maturin enables the Python bindings explicitly.
 
 One-time setup per clone: `prek install` (needs `uv tool install prek` first if not already on PATH).
 

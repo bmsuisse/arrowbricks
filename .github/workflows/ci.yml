@@ -24,11 +24,8 @@ jobs:
       - working-directory: rust/arrowbricks_core
         run: cargo fmt --check
       - working-directory: rust/arrowbricks_core
-        # --no-default-features: skips the `extension-module` feature, which
-        # disables linking against libpython -- correct for the cdylib
-        # maturin ships, wrong for a plain `cargo test` binary. See
-        # Cargo.toml's [features] comment.
-        run: cargo test --no-default-features --features large-block-alloc
+        # Exercise the native client without linking Python.
+        run: cargo test --locked
       - uses: astral-sh/setup-uv@v9.0.0
         with:
           python-version: "3.14"

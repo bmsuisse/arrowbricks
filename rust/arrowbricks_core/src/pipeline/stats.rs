@@ -47,7 +47,7 @@ pub fn cancel_hook(
         let ctx = current_call_context().or(built_in);
         // Bare statement, not `let _ = ...` -- see `PyEventSink::on_event`'s
         // identical comment on why (clippy's `let_underscore_future`).
-        pyo3_async_runtimes::tokio::get_runtime().spawn(with_call_context(ctx, async move {
+        crate::spawn_background(with_call_context(ctx, async move {
             client.cancel_statement(&handle).await;
         }));
     }
@@ -70,7 +70,7 @@ impl Drop for CancelInFlightOnDrop<'_> {
     fn drop(&mut self) {
         if let Some(handle) = self.stats.take_in_flight() {
             let client = self.client.clone();
-            pyo3_async_runtimes::tokio::get_runtime().spawn(in_call_context(async move {
+            crate::spawn_background(in_call_context(async move {
                 client.cancel_statement(&handle).await;
             }));
         }

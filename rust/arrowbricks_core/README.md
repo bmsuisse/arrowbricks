@@ -17,6 +17,19 @@ to PyPI on its own. `arrowbricks`'s own `Cursor`/`DatabricksClient`/
 `stream_query_json` all delegate to it directly; this README is for working
 with the compiled extension on its own terms, or on the crate itself.
 
+## Rust clients
+
+The Cargo package is `arrowbricks`, with the library name `arrowbricks_core`.
+Its default build uses the caller's Tokio runtime and does not require Python.
+Use `client::DbClient` with a caller-supplied token or `client::TokenProvider`.
+`pipeline::execute_lazy_thrift` returns a stream whose `fetchall_arrow` method
+yields Arrow record batches. For the Statement Execution API, select
+`Protocol::Sea` and use `pipeline::execute_lazy`.
+
+The Python wheel enables the `extension-module` and `large-block-alloc`
+features through maturin. Rust applications can use their own global allocator
+with the default features.
+
 ## Build
 
 From the repo root (this crate has no `pyproject.toml` of its own -- the root
