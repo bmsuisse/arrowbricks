@@ -176,8 +176,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "arrowbricks_core"
-version = "6.4.0"
+name = "arrowbricks"
+version = "6.5.0"
 dependencies = [
  "arrow-array",
  "arrow-buffer",

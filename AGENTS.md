@@ -32,7 +32,7 @@ uv run ruff check .
 uv run ty check src tests
 ```
 
-`cargo test --no-default-features` (from `rust/arrowbricks_core/`) runs the crate's own unit/integration tests without building the PyO3 extension module at all -- faster than a full maturin build for iterating on Rust-only logic (reorder buffer, heartbeat primitives, NDJSON encoding).
+`cargo test --locked` (from `rust/arrowbricks_core/`) runs the native client suite without Python. Maturin enables the Python bindings explicitly.
 
 One-time setup per clone: `prek install` (needs `uv tool install prek` first if not already on PATH).
 
@@ -168,10 +168,12 @@ Cancellation tests (`wiremock_pipeline.rs`'s `sea_total_timeout_fires_cancel_sta
 
 Releases are automatic -- there's no manual tagging step.
 
-1. In a PR, bump `version` in `pyproject.toml` (and `rust/arrowbricks_core/Cargo.toml`, kept in step for clarity even though only the root version ends up in the published wheel's metadata -- `release.yml` warns if they differ) and add a `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`.
+1. In a PR, bump `version` in `pyproject.toml` and `rust/arrowbricks_core/Cargo.toml` (+ the `arrowbricks` entries in `uv.lock` and `rust/arrowbricks_core/Cargo.lock`) to the same version -- `release.yml`'s `plan` job fails if the two differ, because PyPI and crates.io get the same version and add a `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`.
 2. Merge to `main`. `.github/workflows/release.yml` runs the full `ci.yml` suite (via `workflow_call`), then its `plan` job checks whether a `vX.Y.Z` tag already exists for that version. If one does, it stops there, so merges without a version bump publish nothing.
-3. For a new version, it builds cross-platform wheels (Linux x86_64/aarch64, macOS x86_64/aarch64, Windows x64) + an sdist via `maturin-action` and publishes to PyPI via trusted publishing (OIDC) -- no stored token. abi3-py311 means one wheel per (OS, arch) covers every supported Python, no per-version build matrix. After a successful publish it pushes the `vX.Y.Z` tag and creates a GitHub Release whose notes are that version's `CHANGELOG.md` section (or the commit list since the previous tag if there's no section).
+3. For a new version, it builds cross-platform wheels (Linux x86_64/aarch64, macOS x86_64/aarch64, Windows x64) + an sdist via `maturin-action` and publishes to PyPI via trusted publishing (OIDC) -- no stored token. abi3-py311 means one wheel per (OS, arch) covers every supported Python, no per-version build matrix. In parallel, the `publish-crate` job publishes the `arrowbricks` crate to crates.io via trusted publishing (it skips if that version is already on crates.io, so re-running after a partial failure is safe). Once both succeeded, `github-release` pushes the `vX.Y.Z` tag and creates a GitHub Release whose notes are that version's `CHANGELOG.md` section (or the commit list since the previous tag if there's no section).
 
 To check what would happen without publishing, run the Release workflow manually (`workflow_dispatch`) with `dry_run` ticked.
 
 One-time, outside this repo: register this GitHub repo + `release.yml` workflow as a **trusted publisher** on the `arrowbricks` PyPI project (PyPI project settings -> Publishing). Without that, the `publish` job's OIDC exchange fails even though tests pass.
+
+Likewise for crates.io: on the `arrowbricks` crate's settings -> Trusted Publishing, add a GitHub publisher (owner `bmsuisse`, repo `arrowbricks`, workflow `release.yml`, environment `crates-io`) and create the `crates-io` GitHub environment. CI runs `cargo publish --dry-run --locked` on every PR to catch packaging problems early.

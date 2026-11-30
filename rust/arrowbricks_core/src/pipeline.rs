@@ -26,6 +26,7 @@ mod stats;
 mod test_support;
 mod thrift_exec;
 
+#[cfg(feature = "python-bindings")]
 pub(crate) use reorder::decode_ipc_stream;
 
 pub use ndjson::{NdjsonStream, execute_ndjson_stream};

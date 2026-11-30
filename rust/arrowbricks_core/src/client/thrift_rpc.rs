@@ -149,7 +149,7 @@ impl DbClient {
             return;
         }
         let client = self.clone();
-        pyo3_async_runtimes::tokio::get_runtime().spawn(super::in_call_context(async move {
+        crate::spawn_background(super::in_call_context(async move {
             for session in stale {
                 client.thrift_close_session_raw(&session).await;
             }

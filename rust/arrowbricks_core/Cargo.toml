@@ -1,7 +1,12 @@
 [package]
-name = "arrowbricks_core"
-version = "6.4.0"
+name = "arrowbricks"
+version = "6.5.0"
 edition = "2024"
+description = "Async Databricks SQL client for Arrow record batches and streaming NDJSON"
+repository = "https://github.com/bmsuisse/arrowbricks"
+license = "MIT"
+keywords = ["databricks", "sql", "arrow"]
+categories = ["database"]
 
 [lib]
 name = "arrowbricks_core"
@@ -13,7 +18,7 @@ crate-type = ["cdylib", "rlib"]
 # `ffi` backs src/arrow_ffi.rs, this crate's own Arrow PyCapsule bridge.
 # `chrono-tz` lets arrow-json format Databricks' named-zone timestamps
 # ("Etc/UTC"); pyo3-arrow used to enable it implicitly.
-arrow-array = { version = "59.1.0", features = ["ffi", "chrono-tz"] }
+arrow-array = { version = "59.1.0", features = ["chrono-tz"] }
 arrow-buffer = "59.1.0"
 arrow-ipc = "59.1.0"
 arrow-schema = "59.1.0"
@@ -37,9 +42,9 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # -- the same LZ4 Frame format databricks-sql-python's `lz4.frame` decodes.
 # Pure Rust, no C toolchain dependency -- unlike reqwest's TLS stack below.
 lz4_flex = { version = "0.14", default-features = false, features = ["frame", "std"] }
-pyo3 = { version = "0.29.1", features = ["abi3-py311"] }
-pyo3-async-runtimes = { version = "0.29.0", features = ["tokio-runtime"] }
-pythonize = "0.29.0"
+pyo3 = { version = "0.29.1", features = ["abi3-py311"], optional = true }
+pyo3-async-runtimes = { version = "0.29.0", features = ["tokio-runtime"], optional = true }
+pythonize = { version = "0.29.0", optional = true }
 # reqwest's own `rustls` feature is hardcoded to `__rustls-aws-lc-rs`, no way
 # to opt out from that alias alone -- `rustls-no-provider` instead pulls in
 # rustls/hyper-rustls with *no* crypto backend wired in, and we supply our
@@ -74,13 +79,13 @@ tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros"] }
 libc = "0.2"
 
 [features]
-default = ["extension-module", "large-block-alloc"]
+default = []
 # `extension-module` skips linking against libpython -- correct for the
 # cdylib maturin actually ships (Python provides those symbols at import
-# time), but it breaks a plain `cargo test`/`cargo bench` binary, which does
-# need to link libpython itself. Tests/benches build with
-# `--no-default-features` to get a normal link.
-extension-module = ["pyo3/extension-module"]
+# time), but it breaks a plain `cargo test`/`cargo bench` binary. Native Rust consumers and tests build with
+# the default features to omit the Python bindings entirely.
+extension-module = ["python-bindings", "pyo3/extension-module"]
+python-bindings = ["dep:pyo3", "dep:pyo3-async-runtimes", "dep:pythonize", "arrow-array/ffi"]
 # Linux/glibc only: returns buffers of 1 MiB or more to the OS when freed (src/alloc.rs).
 # A Rust crate depending on this one with its own global allocator opts out with
 # `default-features = false`.
