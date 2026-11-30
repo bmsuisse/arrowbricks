@@ -1,7 +1,7 @@
 name: Release
 
 # Auto-release: every push to main runs the full CI suite, then publishes to
-# PyPI iff pyproject.toml's version has no matching `vX.Y.Z` tag yet. So a
+# PyPI and crates.io iff pyproject.toml's version has no matching `vX.Y.Z` tag yet. So a
 # release is just "bump the version (+ CHANGELOG) in a PR and merge it"; the
 # tag and GitHub Release are created here after a successful publish.
 on:
@@ -39,7 +39,8 @@ jobs:
           VERSION=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/version = "(.*)"/\1/')
           CARGO_VERSION=$(grep -m1 '^version = ' rust/arrowbricks_core/Cargo.toml | sed -E 's/version = "(.*)"/\1/')
           if [ "$VERSION" != "$CARGO_VERSION" ]; then
-            echo "::warning::pyproject.toml ($VERSION) and rust/arrowbricks_core/Cargo.toml ($CARGO_VERSION) versions differ -- only pyproject.toml's is published"
+            echo "::error::pyproject.toml ($VERSION) and rust/arrowbricks_core/Cargo.toml ($CARGO_VERSION) versions differ -- PyPI and crates.io must get the same version"
+            exit 1
           fi
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             RELEASE=false
@@ -135,16 +136,13 @@ jobs:
           path: dist
 
   publish:
+    name: Publish to PyPI
     needs: [plan, linux, macos, windows, sdist]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      contents: write # push the vX.Y.Z tag + create the GitHub Release
       id-token: write # PyPI trusted publishing (OIDC) -- no stored API token
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           pattern: wheels-*
@@ -158,6 +156,57 @@ jobs:
           # the wheels that already uploaded successfully -- PyPI otherwise
           # rejects a re-upload of an already-published filename outright.
           skip-existing: true
+
+  # Publishes the Python-free Rust client (`arrowbricks` on crates.io, see
+  # rust/arrowbricks_core/Cargo.toml). Independent of the wheel builds, so a
+  # broken wheel leg doesn't block it and vice versa -- the tag/GitHub Release
+  # below waits for both, so a failed leg is fixed by re-running the workflow.
+  publish-crate:
+    name: Publish to crates.io
+    needs: plan
+    if: needs.plan.outputs.release == 'true' && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing (OIDC) -- no stored API token
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      # crates.io rejects a re-publish of an existing version, so a re-run
+      # after the PyPI leg failed (crate already out) must skip, not fail.
+      - id: exists
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' -A "bmsuisse-arrowbricks-release" "https://crates.io/api/v1/crates/arrowbricks/$VERSION")
+          case "$STATUS" in
+            200) echo "published=true" >> "$GITHUB_OUTPUT"; echo "arrowbricks $VERSION is already on crates.io -- skipping" ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::unexpected crates.io status $STATUS"; exit 1 ;;
+          esac
+      - if: steps.exists.outputs.published == 'false'
+        working-directory: rust/arrowbricks_core
+        run: cargo publish --dry-run --locked
+      - if: steps.exists.outputs.published == 'false'
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - if: steps.exists.outputs.published == 'false'
+        working-directory: rust/arrowbricks_core
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+
+  github-release:
+    name: Tag and GitHub Release
+    needs: [plan, publish, publish-crate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the vX.Y.Z tag + create the GitHub Release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Tag release
         run: |
           git tag "v${{ needs.plan.outputs.version }}"
