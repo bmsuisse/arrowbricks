@@ -26,6 +26,11 @@ jobs:
       - working-directory: rust/arrowbricks_core
         # Exercise the native client without linking Python.
         run: cargo test --locked
+      # Same check release.yml's publish-crate job runs, so a packaging
+      # problem (missing metadata/files, a path dependency) fails the PR
+      # instead of the release.
+      - working-directory: rust/arrowbricks_core
+        run: cargo publish --dry-run --locked
       - uses: astral-sh/setup-uv@v9.0.0
         with:
           python-version: "3.14"

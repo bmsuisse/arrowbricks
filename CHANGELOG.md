@@ -1,4 +1,13 @@
 # Changelog
+## 6.5.0 2026-11-30
+The Python-free Rust client is now published to [crates.io](https://crates.io/crates/arrowbricks)
+automatically: `release.yml` publishes the `arrowbricks` crate (trusted
+publishing, no stored token) next to the PyPI wheels, for the same version, and
+the `vX.Y.Z` tag and GitHub Release wait for both. `pyproject.toml` and
+`rust/arrowbricks_core/Cargo.toml` versions must now match (the release plan
+step fails instead of warning). CI runs `cargo publish --dry-run` on every PR so
+packaging problems show up before a release, not during it.
+
 ## 6.4.0 2026-11-19
 New `DatabricksClient.download_volume_file(volume_path) -> bytes`: read a Unity
 Catalog volume file via the Files API. One GET on the pooled connection (no
