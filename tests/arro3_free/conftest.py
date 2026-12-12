@@ -15,7 +15,7 @@ import http.server
 import json
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -34,7 +34,6 @@ class _DispatchingServer(http.server.ThreadingHTTPServer):
 
 class _Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server: _DispatchingServer  # narrows socketserver's untyped `self.server`
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         pass
@@ -58,7 +57,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
             return self._json({"state": "RUNNING"})
         if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
-            return self._json({"external_links": [{"external_link": f"{self.server.owner.host}/_data/chunk-0"}]})
+            host = cast(_DispatchingServer, self.server).owner.host
+            return self._json({"external_links": [{"external_link": f"{host}/_data/chunk-0"}]})
         if self.path == "/_data/chunk-0":
             return self._bytes(SAMPLE_CHUNK_BYTES, "application/vnd.apache.arrow.stream")
         # Content-Length: 0 explicit -- see do_POST's fallback for why.
