@@ -55,12 +55,15 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-            return self._json({"state": "RUNNING"})
+            self._json({"state": "RUNNING"})
+            return
         if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
             host = cast(_DispatchingServer, self.server).owner.host
-            return self._json({"external_links": [{"external_link": f"{host}/_data/chunk-0"}]})
+            self._json({"external_links": [{"external_link": f"{host}/_data/chunk-0"}]})
+            return
         if self.path == "/_data/chunk-0":
-            return self._bytes(SAMPLE_CHUNK_BYTES, "application/vnd.apache.arrow.stream")
+            self._bytes(SAMPLE_CHUNK_BYTES, "application/vnd.apache.arrow.stream")
+            return
         # Content-Length: 0 explicit -- see do_POST's fallback for why.
         self.send_response(404)
         self.send_header("Content-Length", "0")
@@ -74,13 +77,14 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         if self.path == "/api/2.0/sql/statements":
             del body  # unused -- fixed one-chunk response regardless of the SQL sent
-            return self._json(
+            self._json(
                 {
                     "statement_id": STATEMENT_ID,
                     "status": {"state": "SUCCEEDED"},
                     "manifest": {"chunks": [{"chunk_index": 0, "row_count": 5}]},
                 }
             )
+            return
         # Explicit Content-Length: 0 -- with no body and no Content-Length,
         # HTTP/1.1 keep-alive leaves the client unable to tell the response
         # is actually complete (nothing here closes the connection either),

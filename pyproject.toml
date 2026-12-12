@@ -110,7 +110,7 @@ line-ending = "auto"
 [tool.ruff.lint]
 # The BMS baseline (init-app-stack's python-ruff template) plus "S" (bandit), which this repo already had.
 # Families are enabled one commit at a time; the rest follow below.
-select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", "PLE", "SIM", "C4", "PERF", "ASYNC", "RUF", "PTH"]
+select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", "PLE", "SIM", "C4", "PERF", "ASYNC", "RUF", "PTH", "RET"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests poll flags that the mock-server threads set (ASYNC110: asyncio.Event cannot be set from them), spawn the CLI

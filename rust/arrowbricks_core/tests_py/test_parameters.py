@@ -34,7 +34,8 @@ def _start_server(captured_bodies: list):
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             # Content-Length: 0 explicit -- HTTP/1.1 keep-alive with no body
             # and no Content-Length leaves the client hanging until its own
             # timeout, since it can't tell the response is complete.
@@ -50,13 +51,14 @@ def _start_server(captured_bodies: list):
             if self.path == "/api/2.0/sql/statements":
                 body = json.loads(raw_body or b"{}")
                 captured_bodies.append(body)
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": []},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()

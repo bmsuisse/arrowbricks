@@ -42,10 +42,12 @@ def _start_fast_server(n_chunks: int, rows_per_chunk: int):
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
                 link = f"http://127.0.0.1:{port_holder['port']}/_data/chunk-0"
-                return self._json({"external_links": [{"external_link": link}]})
+                self._json({"external_links": [{"external_link": link}]})
+                return
             if self.path == "/_data/chunk-0":
                 import io
 
@@ -76,13 +78,14 @@ def _start_fast_server(n_chunks: int, rows_per_chunk: int):
             body = self.rfile.read(length)
             if self.path == "/api/2.0/sql/statements":
                 del body
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": [{"chunk_index": 0, "row_count": n_chunks * rows_per_chunk}]},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -120,12 +123,14 @@ def _start_stalls_on_chunk_fetch_server():
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
                 import time
 
                 time.sleep(30)  # far longer than any total_timeout_s used below
-                return self._json({"external_links": []})
+                self._json({"external_links": []})
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -139,13 +144,14 @@ def _start_stalls_on_chunk_fetch_server():
             body = self.rfile.read(length)
             if self.path == "/api/2.0/sql/statements":
                 del body
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": [{"chunk_index": 0, "row_count": 5}]},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()

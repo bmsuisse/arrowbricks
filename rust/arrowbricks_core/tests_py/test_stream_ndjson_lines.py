@@ -51,11 +51,13 @@ def _start_server(chunk_values: list[list[int]], *, chunk_delay_s: dict[int, flo
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             for idx in range(len(chunk_values)):
                 if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/{idx}":
                     link = f"http://127.0.0.1:{port_holder['port']}/_data/chunk-{idx}"
-                    return self._json({"external_links": [{"external_link": link}]})
+                    self._json({"external_links": [{"external_link": link}]})
+                    return
                 if self.path == f"/_data/chunk-{idx}":
                     time.sleep(chunk_delay_s.get(idx, 0.0))
                     body = _chunk_bytes(chunk_values[idx])
@@ -79,13 +81,14 @@ def _start_server(chunk_values: list[list[int]], *, chunk_delay_s: dict[int, flo
             if self.path == "/api/2.0/sql/statements":
                 del body
                 chunks = [{"chunk_index": i, "row_count": len(v)} for i, v in enumerate(chunk_values)]
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": chunks},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
