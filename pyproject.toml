@@ -82,6 +82,10 @@ dev = [
     "ty>=0.0.65",
 ]
 
+[tool.uv]
+# Dependency cooldown: resolve only releases at least 5 days old (a relative span, not a pin).
+exclude-newer = "5 days"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
