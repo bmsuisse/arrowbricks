@@ -7,7 +7,7 @@
 use std::ffi::CStr;
 
 use arrow_array::ffi::FFI_ArrowSchema;
-use arrow_array::ffi_stream::{ArrowArrayStreamReader, FFI_ArrowArrayStream};
+use arrow_array::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
 use arrow_array::{RecordBatch, RecordBatchIterator};
 use arrow_schema::SchemaRef;
 use pyo3::exceptions::PyRuntimeError;
@@ -94,7 +94,7 @@ impl PyTable {
 }
 
 /// Imports any object implementing `__arrow_c_stream__`.
-pub fn import_stream(obj: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
+pub fn import_stream(obj: &Bound<'_, PyAny>) -> PyResult<RecordBatchStreamReader> {
     let capsule = obj.call_method0("__arrow_c_stream__")?.cast_into::<PyCapsule>()?;
     let ptr = capsule
         .pointer_checked(Some(STREAM_CAPSULE))?
@@ -102,5 +102,5 @@ pub fn import_stream(obj: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader>
     // SAFETY: the capsule name check guarantees an `ArrowArrayStream`;
     // `from_raw` moves it out and marks the capsule's copy released, so the
     // capsule destructor does not release it a second time.
-    unsafe { ArrowArrayStreamReader::from_raw(ptr.as_ptr()) }.map_err(|e| PyRuntimeError::new_err(e.to_string()))
+    unsafe { RecordBatchStreamReader::from_raw(ptr.as_ptr()) }.map_err(|e| PyRuntimeError::new_err(e.to_string()))
 }

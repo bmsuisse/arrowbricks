@@ -18,12 +18,12 @@ crate-type = ["cdylib", "rlib"]
 # `ffi` backs src/arrow_ffi.rs, this crate's own Arrow PyCapsule bridge.
 # `chrono-tz` lets arrow-json format Databricks' named-zone timestamps
 # ("Etc/UTC"); pyo3-arrow used to enable it implicitly.
-arrow-array = { version = "59.1.0", features = ["chrono-tz"] }
-arrow-buffer = "59.1.0"
-arrow-ipc = "59.1.0"
-arrow-schema = "59.1.0"
-arrow-json = "59.1.0"
-arrow-cast = "59.1.0"
+arrow-array = { version = "60.2.0", features = ["chrono-tz"] }
+arrow-buffer = "60.2.0"
+arrow-ipc = "60.2.0"
+arrow-schema = "60.2.0"
+arrow-json = "60.2.0"
+arrow-cast = "60.2.0"
 bytes = "1.12.1"
 # Already in the dependency graph; vectorized newline search in NDJSON output.
 memchr = "2"
