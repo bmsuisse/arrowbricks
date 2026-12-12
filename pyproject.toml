@@ -110,7 +110,7 @@ line-ending = "auto"
 [tool.ruff.lint]
 # The BMS baseline (init-app-stack's python-ruff template) plus "S" (bandit), which this repo already had.
 # Families are enabled one commit at a time; the rest follow below.
-select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", "PLE", "SIM", "C4", "PERF", "ASYNC", "RUF"]
+select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", "PLE", "SIM", "C4", "PERF", "ASYNC", "RUF", "PTH"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests poll flags that the mock-server threads set (ASYNC110: asyncio.Event cannot be set from them), spawn the CLI
@@ -122,5 +122,5 @@ select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", 
 "rust/arrowbricks_core/tests_py/*" = ["S101", "S106"]
 "tests/arro3_free/*" = ["S101", "S106"]
 # One-off benchmark harness: terse scripts, seeded (non-crypto) randomness, asserts as checks.
-"benchmarks/agent-output-format/*" = ["B905", "E501", "E731", "E741", "S101", "S311", "SIM108", "SIM115"]
+"benchmarks/agent-output-format/*" = ["B905", "E501", "E731", "E741", "PTH", "S101", "S311", "SIM108", "SIM115"]
 "benchmarks/benchmark_duckdb.py" = ["E501", "S608"]
