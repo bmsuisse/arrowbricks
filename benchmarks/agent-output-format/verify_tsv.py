@@ -88,7 +88,7 @@ for n in names:
     for f in ("tsv", "md_new", "md_old"):
         t = open(f"rendered/{n}.{f}.txt", encoding="utf-8", newline="").read()
         tok.setdefault(f, {})[n] = (len(e1.encode(t)), len(e2.encode(t)), len(t.encode()))
-        body = [l for l in t.split("\n\nrows_shown=")[0].split("\n")]
+        body = t.split("\n\nrows_shown=")[0].split("\n")
         for l in body[1:]:
             if f == "tsv":
                 ok = len(l.split("\t")) == len(cols)
