@@ -280,7 +280,7 @@ def test_stream_query_json_from_asyncio_run_in_a_thread(make_client):
     def _thread_main() -> None:
         try:
             result["ids"] = asyncio.run(_run())
-        except BaseException as exc:  # noqa: BLE001 -- re-raised in the test thread below
+        except BaseException as exc:
             result["error"] = exc
 
     t = threading.Thread(target=_thread_main, name="loop-thread")
@@ -314,7 +314,7 @@ def test_two_threads_stream_from_their_own_loops_at_the_same_time(make_client):
     def _thread_main(caller: str) -> None:
         try:
             results[caller] = asyncio.run(_run(caller))
-        except BaseException as exc:  # noqa: BLE001 -- re-raised in the test thread below
+        except BaseException as exc:
             results[caller] = exc
 
     threads = [threading.Thread(target=_thread_main, args=(c,), name=c) for c in ("a", "b")]

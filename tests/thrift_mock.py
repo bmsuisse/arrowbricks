@@ -333,7 +333,7 @@ class ThriftMockServer:
             def log_message(self, format: str, *args: object) -> None:  # noqa: A002
                 pass
 
-            def do_POST(self) -> None:  # noqa: N802
+            def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", 0))
                 body = self.rfile.read(length) if length else b""
                 if self.path != f"/sql/1.0/warehouses/{outer.warehouse_id}":
@@ -343,7 +343,7 @@ class ThriftMockServer:
                     return
                 try:
                     resp_bytes = handle_request(body, outer.handler)
-                except Exception as exc:  # noqa: BLE001 -- surfaced as a 500, same as a real crash would be
+                except Exception as exc:
                     msg = str(exc).encode()
                     self.send_response(500)
                     self.send_header("Content-Length", str(len(msg)))
@@ -356,7 +356,7 @@ class ThriftMockServer:
                 self.end_headers()
                 self.wfile.write(resp_bytes)
 
-            def do_GET(self) -> None:  # noqa: N802
+            def do_GET(self) -> None:
                 # Every execute_lazy_thrift call opens with ensure_warehouse_running
                 # (a plain REST GET, shared with SEA -- see DbClient::ensure_warehouse_running's
                 # own doc comment) before it ever touches a session -- built in here,

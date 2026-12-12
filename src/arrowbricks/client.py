@@ -20,7 +20,7 @@ TokenProvider = Callable[[], "str | Awaitable[str]"]
 # Sync or async, same shape as TokenProvider -- see DatabricksClient's own
 # `on_event` doc comment for the fire-and-forget contract this must honor
 # (never raises to the caller, never delays/affects the query it describes).
-EventCallback = Callable[["_core.QueryStats"], "None | Awaitable[None]"]
+EventCallback = Callable[["_core.QueryStats"], "Awaitable[None] | None"]
 
 
 class DatabricksClient:

@@ -53,7 +53,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
             return self._json({"state": "RUNNING"})
         if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
@@ -66,7 +66,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         # Every branch drains the request body first, even the 404 fallback
         # -- with HTTP/1.1 keep-alive, leaving unread bytes in the socket
         # desyncs the next request on the same connection.

@@ -243,7 +243,7 @@ async def stream_query_json(
         raise ValueError(f"non_finite_floats must be 'null' or 'string', got {non_finite_floats!r}")
     text, params = prepare_sql(sql, params)
     text = windowed_sql(text, row_limit=row_limit, offset=offset)
-    core_client = client._core_client  # noqa: SLF001 -- same package, see client.py
+    core_client = client._core_client
 
     with rust_timeout_as_query_timeout():
         async for item in core_client.stream_ndjson_lines(
