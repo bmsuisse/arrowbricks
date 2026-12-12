@@ -72,13 +72,13 @@ include = ["LICENSE"]
 # actually ships; see that module's doc comment for why a real dependency
 # was deliberately not pulled in there.
 dev = [
-    "arro3-core>=0.8",
-    "arro3-io>=0.8",
-    "databricks-sql-connector>=4.4.0",
-    "pytest>=8.0",
-    "pytest-asyncio>=0.24",
+    "arro3-core>=0.9.1",
+    "arro3-io>=0.9.1",
+    "databricks-sql-connector>=4.10.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.6",
-    "sqlglot>=27",
+    "sqlglot>=30.38.0",
     "ty>=0.0.65",
 ]
 
