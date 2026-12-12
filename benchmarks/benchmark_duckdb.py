@@ -68,9 +68,7 @@ def start_server(chunks, blob):
         )
     )
     server.get(r"^/api/2\.0/sql/statements/bench/result/chunks/\d+$", regex=True).mock(
-        side_effect=lambda req: Response(
-            200, json_body={"external_links": [{"external_link": f"{server.host}/blob"}]}
-        )
+        side_effect=lambda req: Response(200, json_body={"external_links": [{"external_link": f"{server.host}/blob"}]})
     )
     server.get("/blob").mock(Response(200, content=blob))
     return server
@@ -177,7 +175,9 @@ async def run_pipeline(name, server, blob, trials, live=None):
         con.execute("CREATE TABLE t AS SELECT * FROM src")
         return con.sql(AGG).fetchall()
 
-    pipelines = {f.__name__: f for f in (arrow_zero_copy, arrow_via_pyarrow, to_parquet, load_table, replayable, legacy_rows)}
+    pipelines = {
+        f.__name__: f for f in (arrow_zero_copy, arrow_via_pyarrow, to_parquet, load_table, replayable, legacy_rows)
+    }
     fn = pipelines[name]
     times, result = [], None
     for trial in range(trials):
@@ -222,7 +222,13 @@ if __name__ == "__main__":
             parser.error("--live-env requires --table")
         if args.pipeline == "replayable":
             parser.error("--pipeline replayable replays cached IPC bytes and is not available in live mode")
-        live = {"env": args.live_env, "table": args.table, "where": args.where, "limit": args.limit, "protocol": args.protocol}
+        live = {
+            "env": args.live_env,
+            "table": args.table,
+            "where": args.where,
+            "limit": args.limit,
+            "protocol": args.protocol,
+        }
         out = asyncio.run(run_pipeline(args.pipeline, None, None, args.trials, live))
         out.update(table=args.table, where=args.where, limit=args.limit, protocol=args.protocol or "default")
         print(json.dumps(out), flush=True)
@@ -232,7 +238,11 @@ if __name__ == "__main__":
     server = start_server(chunks, blob)
     try:
         out = asyncio.run(run_pipeline(args.pipeline, server, blob, args.trials))
-        out.update(chunks=chunks, rows=chunks * args.rows_per_chunk, wire_mib=0.0 if args.pipeline == "replayable" else len(blob) * chunks / 2**20)
+        out.update(
+            chunks=chunks,
+            rows=chunks * args.rows_per_chunk,
+            wire_mib=0.0 if args.pipeline == "replayable" else len(blob) * chunks / 2**20,
+        )
         print(json.dumps(out), flush=True)
     finally:
         server.shutdown()

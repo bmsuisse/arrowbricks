@@ -116,9 +116,11 @@ async def worker(args) -> None:
                         table = await cursor.fetchall_arrow()
                     rows = table.num_rows
                     if args.mode == "ipc":
+
                         class Sink:
                             def write(self, data):
                                 return len(data)
+
                         write_ipc_stream(table, Sink())
             done = time.perf_counter()
             cpu_s = time.process_time() - cpu_start
