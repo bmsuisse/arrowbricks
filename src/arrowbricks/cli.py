@@ -13,15 +13,15 @@ from ._agent import AGENT_FORMATS, DEFAULT_AGENT_FORMAT
 
 
 def _configuration_error(message: str) -> None:
-    print(
+    sys.stderr.write(
         json.dumps(
             {
                 "category": "configuration",
                 "message": message,
                 "next_step": "Check --help, credentials, SQL input and positive budgets (max_bytes >= 256).",
             }
-        ),
-        file=sys.stderr,
+        )
+        + "\n"
     )
 
 
@@ -129,14 +129,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return asyncio.run(_run(args, sql))
     except KeyboardInterrupt:
-        print(
+        sys.stderr.write(
             json.dumps(
                 {
                     "category": "interrupted",
                     "message": "Query interrupted.",
                     "next_step": "Retry only if you still need the result.",
                 }
-            ),
-            file=sys.stderr,
+            )
+            + "\n"
         )
         return 130

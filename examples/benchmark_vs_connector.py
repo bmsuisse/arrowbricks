@@ -41,8 +41,8 @@ def load_dotenv(env_file: Path | None = None) -> None:
         )
     if env_file is None:
         return
-    for line in env_file.read_text().splitlines():
-        line = line.strip()
+    for raw_line in env_file.read_text().splitlines():
+        line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
