@@ -110,19 +110,26 @@ line-ending = "auto"
 [tool.ruff.lint]
 # The BMS baseline (init-app-stack's python-ruff template) plus "S" (bandit), which this repo already had.
 # Families are enabled one commit at a time; the rest follow below.
-select = ["E", "F", "I", "UP", "S", "B", "FURB", "N", "TID", "A", "LOG", "FLY", "PLE", "SIM", "C4", "PERF", "ASYNC", "RUF", "PTH", "RET", "PIE", "T20", "DTZ", "PLW"]
+select = [
+    "E", "F", "I",   # pycodestyle, pyflakes, isort
+    "UP", "B", "S",  # pyupgrade, bugbear, bandit (S: this repo's own addition to the baseline)
+    "ANN",           # full type annotations (src/ only, see per-file-ignores)
+    "SIM", "C4", "PERF", "FURB", "PIE", "RET", "FLY",
+    "ASYNC", "RUF", "N", "PTH", "TID", "A", "T20", "LOG", "DTZ", "PLE", "PLW",
+]
+ignore = ["ANN401"]  # `Any` is reported (not failed) by the ruff-warn-any prek hook
 
 [tool.ruff.lint.per-file-ignores]
 # Tests poll flags that the mock-server threads set (ASYNC110: asyncio.Event cannot be set from them), spawn the CLI
 # with Popen and interrupt it (ASYNC220), read fixtures from async fixtures (ASYNC240) and pass a `timeout`
 # parameter because that is what they test (ASYNC109); naive datetimes are what TIMESTAMP_NTZ is (DTZ001).
-"tests/*" = ["S101", "S106", "ASYNC109", "ASYNC110", "ASYNC220", "ASYNC240", "DTZ001"]
+# The shipped package (src/) is fully annotated; tests and one-off scripts are not (ANN, issue #31).
+"tests/*" = ["ANN", "ASYNC109", "ASYNC110", "ASYNC220", "ASYNC240", "DTZ001", "S101", "S106"]
+"rust/arrowbricks_core/tests_py/*" = ["ANN", "S101", "S106"]
 # Scripts print their results (T20); blocking pathlib calls in an async main are harmless (ASYNC240).
 "examples/*" = ["ASYNC240", "T20"]
 "rust/arrowbricks_core/examples/*" = ["T20"]
-"rust/arrowbricks_core/tests_py/*" = ["S101", "S106"]
-"tests/arro3_free/*" = ["S101", "S106"]
+"benchmarks/*" = ["ANN", "T20"]
 # One-off benchmark harness: terse scripts, seeded (non-crypto) randomness, asserts as checks.
-"benchmarks/agent-output-format/*" = ["B905", "E501", "E731", "DTZ001", "E741", "PTH", "S101", "S311", "SIM108", "SIM115"]
-"benchmarks/*" = ["T20"]
+"benchmarks/agent-output-format/*" = ["B905", "DTZ001", "E501", "E731", "E741", "PTH", "S101", "S311", "SIM108", "SIM115"]
 "benchmarks/benchmark_duckdb.py" = ["E501", "PLW0603", "S608"]

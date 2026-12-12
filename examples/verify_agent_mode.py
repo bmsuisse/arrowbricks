@@ -15,6 +15,7 @@ import statistics
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 from benchmark_vs_connector import load_dotenv
 
@@ -31,7 +32,7 @@ async def verify(protocol: str, runs: int) -> dict:
     )
     cases = []
 
-    async def check(name: str, sql: str, *, contains=(), **kwargs) -> str:
+    async def check(name: str, sql: str, *, contains: tuple[str, ...] = (), **kwargs: Any) -> str:
         start = time.perf_counter()
         kwargs.setdefault("output_format", "markdown")
         text = await client.query_agent(sql, **kwargs)

@@ -22,20 +22,21 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 from benchmark_vs_connector import DEFAULT_SQL, load_dotenv
 
 
-def ipc_checksum(table) -> str:
+def ipc_checksum(table: Any) -> str:
     from arro3.core import Table
 
     from arrowbricks import write_ipc_stream
 
     class Sink:
-        def __init__(self):
+        def __init__(self) -> None:
             self.digest = hashlib.sha256()
 
-        def write(self, data):
+        def write(self, data: bytes) -> int:
             self.digest.update(data)
             return len(data)
 
@@ -51,7 +52,7 @@ def ipc_checksum(table) -> str:
     return sink.digest.hexdigest()
 
 
-async def worker(args) -> None:
+async def worker(args: argparse.Namespace) -> None:
     import resource
 
     sys.path.insert(0, str(Path(args.worker).resolve()))
@@ -118,7 +119,7 @@ async def worker(args) -> None:
                     if args.mode == "ipc":
 
                         class Sink:
-                            def write(self, data):
+                            def write(self, data: bytes) -> int:
                                 return len(data)
 
                         write_ipc_stream(table, Sink())
