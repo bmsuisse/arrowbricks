@@ -82,6 +82,7 @@ async def test_execute_forwards_parameters_to_request_body():
         assert captured[0]["parameters"] == params
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -96,3 +97,4 @@ async def test_execute_omits_parameters_key_when_not_given():
         assert "parameters" not in captured[0]
     finally:
         server.shutdown()
+        server.server_close()

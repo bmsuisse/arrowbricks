@@ -54,6 +54,7 @@ async def test_upload_volume_file_sends_overwrite_and_body():
         assert seen["body"] == b"hello world"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -66,3 +67,4 @@ async def test_delete_volume_file_treats_404_as_success():
         await client.delete_volume_file("/Volumes/cat/schema/vol/already-gone.bin")  # must not raise
     finally:
         server.shutdown()
+        server.server_close()

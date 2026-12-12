@@ -111,6 +111,7 @@ async def test_stream_ndjson_lines_yields_one_chunk_of_lines_in_order():
         assert all_ids == [1, 2, 3, 4, 5, 6], "chunks must come out in logical order"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -126,6 +127,7 @@ async def test_stream_ndjson_lines_preserves_order_despite_out_of_order_arrival(
         assert all_ids == [1, 2]
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -142,6 +144,7 @@ async def test_stream_ndjson_lines_stops_after_exhausted():
             await it.__anext__()
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -163,3 +166,4 @@ async def test_stream_ndjson_lines_heartbeats_on_slow_chunk_then_times_out():
         assert seen_heartbeat, "expected at least one HEARTBEAT before the timeout fired"
     finally:
         server.shutdown()
+        server.server_close()

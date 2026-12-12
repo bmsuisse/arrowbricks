@@ -133,6 +133,7 @@ async def test_static_token_still_works():
         assert seen and all(t == "fixed-token" for t in seen)
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -157,6 +158,7 @@ async def test_sync_token_provider_called_fresh_every_request():
         assert len(set(seen)) == len(seen), f"token_provider must not be cached: {seen}"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -192,6 +194,7 @@ async def test_async_token_provider_works_from_nested_worker_tasks():
         assert len(set(seen)) == len(seen), f"token_provider must not be cached: {seen}"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 def test_async_token_provider_survives_a_new_event_loop_across_separate_asyncio_runs():
@@ -233,6 +236,7 @@ def test_async_token_provider_survives_a_new_event_loop_across_separate_asyncio_
         assert asyncio.run(run_once()) == 15
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -273,6 +277,7 @@ async def test_async_token_provider_on_a_cold_client_streams_ndjson_lines():
         assert all(lp is asyncio.get_running_loop() for lp in loops)
     finally:
         server.shutdown()
+        server.server_close()
 
 
 def test_client_requires_token_or_token_provider():

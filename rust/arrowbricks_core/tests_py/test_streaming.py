@@ -170,6 +170,7 @@ async def test_fetchall_arrow_streamed_yields_one_table_no_heartbeats():
         assert items[0].num_rows == 30
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -192,6 +193,7 @@ async def test_fetchall_arrow_streamed_heartbeat_identity_and_timeout():
         assert seen_heartbeat, "expected at least one HEARTBEAT before the timeout fired"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -212,6 +214,7 @@ async def test_heartbeat_is_a_true_singleton():
         assert first is second, "HEARTBEAT must be one singleton object, not a fresh instance per tick"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -229,3 +232,4 @@ async def test_streamed_iterator_stops_after_yielding_once():
             await it.__anext__()
     finally:
         server.shutdown()
+        server.server_close()
