@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
+from quiet_server import QuietServer
 
 WAREHOUSE_ID = "wh-test-123"
 
@@ -145,11 +146,11 @@ class MockServer:
             def do_DELETE(self) -> None:  # noqa: N802
                 self._handle("DELETE")
 
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = QuietServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.port = self._server.server_address[1]
         self.host = f"http://127.0.0.1:{self.port}"
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         self._thread.start()
 
     def _match(self, method: str, path: str) -> Route | None:
@@ -177,7 +178,9 @@ class MockServer:
         return self._register("DELETE", path, regex=regex)
 
     def shutdown(self) -> None:
+        self._server.closed = True
         self._server.shutdown()
+        self._server.server_close()
 
 
 @pytest.fixture

@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from databricks.sql.thrift_api.TCLIService import TCLIService, ttypes
+from quiet_server import QuietServer
 from thrift.protocol import TBinaryProtocol
 from thrift.transport import TTransport
 
@@ -383,11 +384,11 @@ class ThriftMockServer:
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), HttpHandler)
+        self._server = QuietServer(("127.0.0.1", 0), HttpHandler)
         self._server.daemon_threads = True
         self.port = self._server.server_address[1]
         self.host = f"http://127.0.0.1:{self.port}"
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         self._thread.start()
 
     def add_data_route(self, pattern: str, responder: Callable[[re.Match[str]], bytes]) -> None:
@@ -396,4 +397,6 @@ class ThriftMockServer:
         self._get_routes.append((re.compile(pattern), responder))
 
     def shutdown(self) -> None:
+        self._server.closed = True
         self._server.shutdown()
+        self._server.server_close()
