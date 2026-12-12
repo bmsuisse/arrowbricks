@@ -23,6 +23,9 @@ jobs:
           workspaces: rust/arrowbricks_core
       - working-directory: rust/arrowbricks_core
         run: cargo fmt --check
+      # All features: also lints the PyO3 bindings (python.rs, arrow_ffi.rs) that plain `cargo test` leaves out.
+      - working-directory: rust/arrowbricks_core
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
       - working-directory: rust/arrowbricks_core
         # Exercise the native client without linking Python.
         run: cargo test --locked
@@ -42,7 +45,7 @@ jobs:
       # can't provide, and exactly what caught the token_provider
       # event-loop-propagation bug during development.
       - run: uv run pytest rust/arrowbricks_core/tests_py -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheel
           path: dist/*.whl
@@ -55,7 +58,7 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wheel
           path: dist
@@ -80,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wheel
           path: dist

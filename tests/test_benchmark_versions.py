@@ -109,7 +109,7 @@ def test_failed_pair_emits_no_metrics_or_digest_and_reaps_children(benchmark, mo
         FakeChild([sample()] if failure == "exit" else [sample(), bad]),
     ]
     install_children(benchmark, monkeypatch, children)
-    with pytest.raises(RuntimeError, match="exited without a result|checksums differ|worker failed"):
+    with pytest.raises(RuntimeError, match=r"exited without a result|checksums differ|worker failed"):
         benchmark.main()
     output = capsys.readouterr()
     assert output.out == output.err == ""

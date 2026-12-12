@@ -90,7 +90,7 @@ class Client:
         warehouse_confirmed_running_ttl_s: float = 30.0,
         compress_results: bool = True,
         protocol: str = "thrift",
-        on_event: Callable[[QueryStats], None | Awaitable[None]] | None = None,
+        on_event: Callable[[QueryStats], Awaitable[None] | None] | None = None,
         retry_attempts: int = 6,
         retry_max_wait_s: float = 20.0,
     ) -> None: ...

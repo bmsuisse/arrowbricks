@@ -19,15 +19,17 @@ async def test_empty_sea_result_keeps_columns(mock_server, with_chunk):
     arrow_io.write_ipc_stream(core.RecordBatchReader.from_batches(schema, []), output, compression=None)
     server.get(f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}").mock(Response(json_body={"state": "RUNNING"}))
     server.post("/api/2.0/sql/statements").mock(
-        Response(json_body={
-            "statement_id": "empty",
-            "status": {"state": "SUCCEEDED"},
-            "manifest": {
-                "chunks": [{"chunk_index": 0, "row_count": 0}] if with_chunk else [],
-                "schema": {"columns": [{"name": "id", "type_name": "LONG"}]},
-            },
-            "result": {"external_links": [{"chunk_index": 0, "external_link": f"{server.host}/data"}]},
-        })
+        Response(
+            json_body={
+                "statement_id": "empty",
+                "status": {"state": "SUCCEEDED"},
+                "manifest": {
+                    "chunks": [{"chunk_index": 0, "row_count": 0}] if with_chunk else [],
+                    "schema": {"columns": [{"name": "id", "type_name": "LONG"}]},
+                },
+                "result": {"external_links": [{"chunk_index": 0, "external_link": f"{server.host}/data"}]},
+            }
+        )
     )
     server.get("/data").mock(Response(content=output.getvalue()))
     client = DatabricksClient(server.host, WAREHOUSE_ID, token="test", protocol="sea")

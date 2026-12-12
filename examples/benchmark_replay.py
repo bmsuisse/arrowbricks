@@ -7,7 +7,6 @@ PYTHONPATH to an unpacked wheel to compare builds using the same interpreter.
 
 import argparse
 import json
-import os
 import statistics
 import subprocess
 import sys
@@ -68,7 +67,7 @@ def main() -> None:
         with path.open("wb") as output:
             write_ipc_stream(table, output)
         result = subprocess.run(  # noqa: S603
-            [sys.executable, os.path.abspath(__file__), "--input", str(path), "--repeats", str(args.repeats)],
+            [sys.executable, str(Path(__file__).resolve()), "--input", str(path), "--repeats", str(args.repeats)],
             check=True,
             capture_output=True,
             text=True,

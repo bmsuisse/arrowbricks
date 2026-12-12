@@ -15,7 +15,7 @@ import http.server
 import json
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -34,7 +34,6 @@ class _DispatchingServer(http.server.ThreadingHTTPServer):
 
 class _Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server: _DispatchingServer  # narrows socketserver's untyped `self.server`
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         pass
@@ -54,19 +53,23 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-            return self._json({"state": "RUNNING"})
+            self._json({"state": "RUNNING"})
+            return
         if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
-            return self._json({"external_links": [{"external_link": f"{self.server.owner.host}/_data/chunk-0"}]})
+            host = cast(_DispatchingServer, self.server).owner.host
+            self._json({"external_links": [{"external_link": f"{host}/_data/chunk-0"}]})
+            return
         if self.path == "/_data/chunk-0":
-            return self._bytes(SAMPLE_CHUNK_BYTES, "application/vnd.apache.arrow.stream")
+            self._bytes(SAMPLE_CHUNK_BYTES, "application/vnd.apache.arrow.stream")
+            return
         # Content-Length: 0 explicit -- see do_POST's fallback for why.
         self.send_response(404)
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         # Every branch drains the request body first, even the 404 fallback
         # -- with HTTP/1.1 keep-alive, leaving unread bytes in the socket
         # desyncs the next request on the same connection.
@@ -74,13 +77,14 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         if self.path == "/api/2.0/sql/statements":
             del body  # unused -- fixed one-chunk response regardless of the SQL sent
-            return self._json(
+            self._json(
                 {
                     "statement_id": STATEMENT_ID,
                     "status": {"state": "SUCCEEDED"},
                     "manifest": {"chunks": [{"chunk_index": 0, "row_count": 5}]},
                 }
             )
+            return
         # Explicit Content-Length: 0 -- with no body and no Content-Length,
         # HTTP/1.1 keep-alive leaves the client unable to tell the response
         # is actually complete (nothing here closes the connection either),
@@ -104,7 +108,7 @@ class OneChunkServer:
         self._server.owner = self
         self._server.daemon_threads = True
         self.host = f"http://127.0.0.1:{self._server.server_address[1]}"
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         self._thread.start()
 
     def shutdown(self) -> None:

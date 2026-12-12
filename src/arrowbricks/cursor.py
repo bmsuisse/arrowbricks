@@ -153,7 +153,7 @@ class Cursor:
             self._manifest_description = None
             self._row_buffer = []
             self._row_pos = 0
-            core_client = self._client._core_client  # noqa: SLF001 -- same package, see client.py
+            core_client = self._client._core_client
             submit = core_client.execute(
                 text, catalog=catalog, schema=schema, parameters=parameters, prefer_inline=prefer_inline
             )

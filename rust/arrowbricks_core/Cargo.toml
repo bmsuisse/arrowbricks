@@ -18,12 +18,12 @@ crate-type = ["cdylib", "rlib"]
 # `ffi` backs src/arrow_ffi.rs, this crate's own Arrow PyCapsule bridge.
 # `chrono-tz` lets arrow-json format Databricks' named-zone timestamps
 # ("Etc/UTC"); pyo3-arrow used to enable it implicitly.
-arrow-array = { version = "59.1.0", features = ["chrono-tz"] }
-arrow-buffer = "59.1.0"
-arrow-ipc = "59.1.0"
-arrow-schema = "59.1.0"
-arrow-json = "59.1.0"
-arrow-cast = "59.1.0"
+arrow-array = { version = "60.2.0", features = ["chrono-tz"] }
+arrow-buffer = "60.2.0"
+arrow-ipc = "60.2.0"
+arrow-schema = "60.2.0"
+arrow-json = "60.2.0"
+arrow-cast = "60.2.0"
 bytes = "1.12.1"
 # Already in the dependency graph; vectorized newline search in NDJSON output.
 memchr = "2"
@@ -42,9 +42,9 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # -- the same LZ4 Frame format databricks-sql-python's `lz4.frame` decodes.
 # Pure Rust, no C toolchain dependency -- unlike reqwest's TLS stack below.
 lz4_flex = { version = "0.14", default-features = false, features = ["frame", "std"] }
-pyo3 = { version = "0.29.1", features = ["abi3-py311"], optional = true }
-pyo3-async-runtimes = { version = "0.29.0", features = ["tokio-runtime"], optional = true }
-pythonize = { version = "0.29.0", optional = true }
+pyo3 = { version = "0.30.1", features = ["abi3-py311"], optional = true }
+pyo3-async-runtimes = { version = "0.30.0", features = ["tokio-runtime"], optional = true }
+pythonize = { version = "0.30.0", optional = true }
 # reqwest's own `rustls` feature is hardcoded to `__rustls-aws-lc-rs`, no way
 # to opt out from that alias alone -- `rustls-no-provider` instead pulls in
 # rustls/hyper-rustls with *no* crypto backend wired in, and we supply our
@@ -109,9 +109,11 @@ wiremock = "0.6.5"
 # become noticeably slower overall.
 proptest = "1"
 
-# Currently clean on all three by luck, not enforcement -- pinning them here
+# The BMS clippy baseline (`all`, a warning that CI turns into an error with
+# `-D warnings`), plus three extra lints that were clean by luck -- pinned here
 # so a future PR that introduces one fails CI instead of silently landing.
 [lints.clippy]
+all = { level = "warn", priority = -1 }
 redundant_clone = "warn"
 large_enum_variant = "warn"
 needless_collect = "warn"

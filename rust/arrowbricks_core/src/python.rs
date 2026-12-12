@@ -1109,8 +1109,11 @@ impl PyResultSet {
 /// once, then stops.
 #[pyclass(name = "FetchallArrowStreamedIter")]
 struct PyFetchallArrowStreamedIter {
-    wait: Arc<AsyncMutex<Option<HeartbeatWait<(Vec<RecordBatch>, Option<SchemaRef>)>>>>,
+    wait: Arc<AsyncMutex<Option<HeartbeatWait<FetchedBatches>>>>,
 }
+
+/// A fetched result: its record batches and (when the server sent one) the schema.
+type FetchedBatches = (Vec<RecordBatch>, Option<SchemaRef>);
 
 #[pymethods]
 impl PyFetchallArrowStreamedIter {

@@ -42,10 +42,12 @@ def _start_fast_server(n_chunks: int, rows_per_chunk: int):
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
                 link = f"http://127.0.0.1:{port_holder['port']}/_data/chunk-0"
-                return self._json({"external_links": [{"external_link": link}]})
+                self._json({"external_links": [{"external_link": link}]})
+                return
             if self.path == "/_data/chunk-0":
                 import io
 
@@ -76,13 +78,14 @@ def _start_fast_server(n_chunks: int, rows_per_chunk: int):
             body = self.rfile.read(length)
             if self.path == "/api/2.0/sql/statements":
                 del body
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": [{"chunk_index": 0, "row_count": n_chunks * rows_per_chunk}]},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -90,7 +93,7 @@ def _start_fast_server(n_chunks: int, rows_per_chunk: int):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     port_holder["port"] = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return server, port_holder["port"]
 
 
@@ -120,12 +123,14 @@ def _start_stalls_on_chunk_fetch_server():
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             if self.path == f"/api/2.0/sql/statements/{STATEMENT_ID}/result/chunks/0":
                 import time
 
                 time.sleep(30)  # far longer than any total_timeout_s used below
-                return self._json({"external_links": []})
+                self._json({"external_links": []})
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -139,13 +144,14 @@ def _start_stalls_on_chunk_fetch_server():
             body = self.rfile.read(length)
             if self.path == "/api/2.0/sql/statements":
                 del body
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": [{"chunk_index": 0, "row_count": 5}]},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -153,7 +159,7 @@ def _start_stalls_on_chunk_fetch_server():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     port_holder["port"] = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return server, port_holder["port"]
 
 
@@ -170,6 +176,7 @@ async def test_fetchall_arrow_streamed_yields_one_table_no_heartbeats():
         assert items[0].num_rows == 30
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -192,6 +199,7 @@ async def test_fetchall_arrow_streamed_heartbeat_identity_and_timeout():
         assert seen_heartbeat, "expected at least one HEARTBEAT before the timeout fired"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -212,6 +220,7 @@ async def test_heartbeat_is_a_true_singleton():
         assert first is second, "HEARTBEAT must be one singleton object, not a fresh instance per tick"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -229,3 +238,4 @@ async def test_streamed_iterator_stops_after_yielding_once():
             await it.__anext__()
     finally:
         server.shutdown()
+        server.server_close()

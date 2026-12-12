@@ -34,6 +34,8 @@ uv run ty check src tests
 
 `cargo test --locked` (from `rust/arrowbricks_core/`) runs the native client suite without Python. Maturin enables the Python bindings explicitly.
 
+CI also runs `cargo clippy --all-targets --all-features --locked -- -D warnings` there. Dependencies have a 5-day cooldown (`[tool.uv] exclude-newer` and `.cargo/config.toml`; Cargo >= 1.100 honours it, older Cargo only warns): don't pin around it, see the maintenance skill.
+
 One-time setup per clone: `prek install` (needs `uv tool install prek` first if not already on PATH).
 
 ## Design invariants -- don't casually undo these

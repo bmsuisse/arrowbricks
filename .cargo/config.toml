@@ -1,0 +1,3 @@
+# Dependency cooldown (Cargo >= 1.100): resolve only releases at least 5 days old; a relative span, not a pin.
+[registry]
+global-min-publish-age = "5 days"

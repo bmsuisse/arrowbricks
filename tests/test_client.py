@@ -30,7 +30,7 @@ async def test_upload_volume_file_accepts_any_contiguous_byte_buffer(mock_volume
         "array": array.array("B", payload),
         "strided_memoryview": memoryview(strided)[::2],
     }
-    expected = {name: payload for name in inputs}
+    expected = dict.fromkeys(inputs, payload)
     expected["strided_memoryview"] = bytes(strided[::2])
 
     server, put_route, _delete_route = mock_volume_files()

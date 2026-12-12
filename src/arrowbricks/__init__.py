@@ -17,8 +17,8 @@ from .client import DatabricksClient
 from .cursor import Connection, Cursor, connect
 
 __all__ = [
-    "AgentFormat",
     "HEARTBEAT",
+    "AgentFormat",
     "ArrowbricksError",
     "AuthError",
     "Connection",

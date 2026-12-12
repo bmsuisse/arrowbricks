@@ -70,12 +70,14 @@ def _start_server(n_chunks: int, rows_per_chunk: int, seen_tokens: list):
         def do_GET(self):
             self._record_token()
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             m = re.match(rf"^/api/2\.0/sql/statements/{STATEMENT_ID}/result/chunks/(\d+)$", self.path)
             if m:
                 idx = int(m.group(1))
                 link = f"http://127.0.0.1:{port_holder['port']}/_data/chunk-{idx}"
-                return self._json({"external_links": [{"external_link": link}]})
+                self._json({"external_links": [{"external_link": link}]})
+                return
             m = re.match(r"^/_data/chunk-(\d+)$", self.path)
             if m:
                 body = chunk_bytes[int(m.group(1))]
@@ -101,13 +103,14 @@ def _start_server(n_chunks: int, rows_per_chunk: int, seen_tokens: list):
             if self.path == "/api/2.0/sql/statements":
                 del body
                 chunks = [{"chunk_index": i, "row_count": rows_per_chunk} for i in range(n_chunks)]
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": chunks},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -115,7 +118,7 @@ def _start_server(n_chunks: int, rows_per_chunk: int, seen_tokens: list):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     port_holder["port"] = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return server, port_holder["port"]
 
 
@@ -133,6 +136,7 @@ async def test_static_token_still_works():
         assert seen and all(t == "fixed-token" for t in seen)
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -157,6 +161,7 @@ async def test_sync_token_provider_called_fresh_every_request():
         assert len(set(seen)) == len(seen), f"token_provider must not be cached: {seen}"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -192,6 +197,7 @@ async def test_async_token_provider_works_from_nested_worker_tasks():
         assert len(set(seen)) == len(seen), f"token_provider must not be cached: {seen}"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 def test_async_token_provider_survives_a_new_event_loop_across_separate_asyncio_runs():
@@ -233,6 +239,7 @@ def test_async_token_provider_survives_a_new_event_loop_across_separate_asyncio_
         assert asyncio.run(run_once()) == 15
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -273,6 +280,7 @@ async def test_async_token_provider_on_a_cold_client_streams_ndjson_lines():
         assert all(lp is asyncio.get_running_loop() for lp in loops)
     finally:
         server.shutdown()
+        server.server_close()
 
 
 def test_client_requires_token_or_token_provider():

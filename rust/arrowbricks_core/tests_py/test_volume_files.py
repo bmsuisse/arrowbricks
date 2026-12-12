@@ -37,7 +37,7 @@ def _start_server(*, delete_status: int = 204):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     port_holder["port"] = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return server, port_holder["port"], seen
 
 
@@ -54,6 +54,7 @@ async def test_upload_volume_file_sends_overwrite_and_body():
         assert seen["body"] == b"hello world"
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -66,3 +67,4 @@ async def test_delete_volume_file_treats_404_as_success():
         await client.delete_volume_file("/Volumes/cat/schema/vol/already-gone.bin")  # must not raise
     finally:
         server.shutdown()
+        server.server_close()

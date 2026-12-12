@@ -34,7 +34,8 @@ def _start_server(captured_bodies: list):
 
         def do_GET(self):
             if self.path == f"/api/2.0/sql/warehouses/{WAREHOUSE_ID}":
-                return self._json({"state": "RUNNING"})
+                self._json({"state": "RUNNING"})
+                return
             # Content-Length: 0 explicit -- HTTP/1.1 keep-alive with no body
             # and no Content-Length leaves the client hanging until its own
             # timeout, since it can't tell the response is complete.
@@ -50,13 +51,14 @@ def _start_server(captured_bodies: list):
             if self.path == "/api/2.0/sql/statements":
                 body = json.loads(raw_body or b"{}")
                 captured_bodies.append(body)
-                return self._json(
+                self._json(
                     {
                         "statement_id": STATEMENT_ID,
                         "status": {"state": "SUCCEEDED"},
                         "manifest": {"chunks": []},
                     }
                 )
+                return
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -64,7 +66,7 @@ def _start_server(captured_bodies: list):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     port_holder["port"] = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return server, port_holder["port"]
 
 
@@ -82,6 +84,7 @@ async def test_execute_forwards_parameters_to_request_body():
         assert captured[0]["parameters"] == params
     finally:
         server.shutdown()
+        server.server_close()
 
 
 @pytest.mark.asyncio
@@ -96,3 +99,4 @@ async def test_execute_omits_parameters_key_when_not_given():
         assert "parameters" not in captured[0]
     finally:
         server.shutdown()
+        server.server_close()

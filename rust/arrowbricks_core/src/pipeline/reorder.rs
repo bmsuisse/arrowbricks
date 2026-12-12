@@ -550,7 +550,7 @@ mod tests {
     /// replaced, on a batch shaped like a real chunk (120 columns, mixed
     /// types, 50k rows -- this session's own real-table benchmark).
     #[test]
-    #[ignore]
+    #[ignore = "manual diagnostic: decode_chunk vs the old StreamReader approach, run with --release"]
     fn decode_chunk_speed_vs_stream_reader() {
         use arrow_array::{Float64Array, Int64Array, StringArray};
         use arrow_ipc::writer::StreamWriter;

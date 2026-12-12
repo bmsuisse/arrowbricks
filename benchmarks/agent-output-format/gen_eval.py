@@ -44,19 +44,18 @@ def esc(s):
 
 
 # 1 orders
-rows = []
-for i in range(1, 201):
-    rows.append(
-        {
-            "id": i,
-            "customer_id": f"cust_{R.randint(1, 60):04d}",
-            "order_date": d(i),
-            "amount": round(R.uniform(5, 3000), 2),
-            "currency": pick(["CHF", "EUR", "USD"]),
-            "status": pick(["shipped", "pending", "cancelled", "returned"]),
-            "note": None if R.random() < 0.3 else pick(["gift_wrap", "rush_delivery", "B2B", "fragile"]),
-        }
-    )
+rows = [
+    {
+        "id": i,
+        "customer_id": f"cust_{R.randint(1, 60):04d}",
+        "order_date": d(i),
+        "amount": round(R.uniform(5, 3000), 2),
+        "currency": pick(["CHF", "EUR", "USD"]),
+        "status": pick(["shipped", "pending", "cancelled", "returned"]),
+        "note": None if R.random() < 0.3 else pick(["gift_wrap", "rush_delivery", "B2B", "fragile"]),
+    }
+    for i in range(1, 201)
+]
 DS["orders"] = (
     rows,
     [

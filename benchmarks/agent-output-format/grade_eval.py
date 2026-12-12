@@ -98,7 +98,7 @@ for A, B in (("tsv", "md_old"), ("tsv", "md_new"), ("md_new", "md_old")):
             aw += ga and not gb
             bw += gb and not ga
     n = aw + bw
-    p = 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, k) for k in range(0, min(aw, bw) + 1)) / 2**n)
+    p = 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, k) for k in range(min(aw, bw) + 1)) / 2**n)
     print(f" {A} vs {B}: {aw} / {bw}  (exact sign test p={p:.3f})")
 print("\nQuestions missed (by format), showing model/rep and the answer given")
 for (f, qid), lst in sorted(wrong.items(), key=lambda x: (x[0][1], x[0][0])):

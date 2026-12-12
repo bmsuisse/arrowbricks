@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import operator
-from collections.abc import AsyncIterator, Awaitable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Generator
 from typing import Any, BinaryIO, TypeVar, cast
 
 from . import _core
@@ -56,7 +56,7 @@ class QueryTimeout(_core.ArrowbricksError):
 
 
 @contextlib.contextmanager
-def rust_timeout_as_query_timeout() -> Iterator[None]:
+def rust_timeout_as_query_timeout() -> Generator[None]:
     """Translates the Rust-level heartbeat's `total_timeout_s` error -- a
     plain `ArrowbricksError` with heartbeat.rs's literal `"Query exceeded
     {secs}s timeout"` message -- into `QueryTimeout`, so callers see one
@@ -243,7 +243,7 @@ async def stream_query_json(
         raise ValueError(f"non_finite_floats must be 'null' or 'string', got {non_finite_floats!r}")
     text, params = prepare_sql(sql, params)
     text = windowed_sql(text, row_limit=row_limit, offset=offset)
-    core_client = client._core_client  # noqa: SLF001 -- same package, see client.py
+    core_client = client._core_client
 
     with rust_timeout_as_query_timeout():
         async for item in core_client.stream_ndjson_lines(

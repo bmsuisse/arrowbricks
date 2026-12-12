@@ -184,6 +184,7 @@ mod tests {
 
     #[tokio::test]
     async fn from_reqwest_message_never_contains_the_request_url() {
+        #[allow(deprecated)] // ring provider on purpose, issue #29
         let _ = rustls::crypto::ring::default_provider().install_default();
         let err = reqwest::Client::new()
             .get("http://127.0.0.1:9/blob?sv=1&se=2&sig=SECRET")
