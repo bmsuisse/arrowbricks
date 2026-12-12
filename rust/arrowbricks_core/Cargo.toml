@@ -109,9 +109,11 @@ wiremock = "0.6.5"
 # become noticeably slower overall.
 proptest = "1"
 
-# Currently clean on all three by luck, not enforcement -- pinning them here
+# The BMS clippy baseline (`all`, a warning that CI turns into an error with
+# `-D warnings`), plus three extra lints that were clean by luck -- pinned here
 # so a future PR that introduces one fails CI instead of silently landing.
 [lints.clippy]
+all = { level = "warn", priority = -1 }
 redundant_clone = "warn"
 large_enum_variant = "warn"
 needless_collect = "warn"

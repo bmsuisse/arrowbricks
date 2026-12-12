@@ -469,7 +469,10 @@ fn build_column(
 /// unmapped type text -- `build_column`'s catch-all then errors on it (safe
 /// fallback to the normal fetch path) rather than this parser guessing at
 /// unbounded recursion.
-fn parse_struct_fields(type_text: &str) -> Result<Vec<(String, String, Option<u8>, Option<i8>)>, String> {
+/// `(field_name, mapped_type_name, precision, scale)`.
+type StructField = (String, String, Option<u8>, Option<i8>);
+
+fn parse_struct_fields(type_text: &str) -> Result<Vec<StructField>, String> {
     let inner = type_text
         .strip_prefix("STRUCT<")
         .and_then(|s| s.strip_suffix('>'))

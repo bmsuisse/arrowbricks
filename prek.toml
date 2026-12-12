@@ -18,6 +18,13 @@ hooks = [
 ]
 
 [[repos]]
+repo = "local"
+hooks = [
+    { id = "cargo-fmt", name = "cargo fmt", language = "system", entry = "cargo fmt --all --manifest-path rust/arrowbricks_core/Cargo.toml", types = ["rust"], pass_filenames = false },
+    { id = "cargo-clippy", name = "cargo clippy", language = "system", entry = "cargo clippy --manifest-path rust/arrowbricks_core/Cargo.toml --all-targets --all-features --locked -- -D warnings", files = '(\.rs|Cargo\.(toml|lock)|rust-toolchain(\.toml)?|clippy\.toml)$', pass_filenames = false, stages = ["pre-push"] },
+]
+
+[[repos]]
 repo = "https://github.com/pre-commit/pre-commit-hooks"
 rev = "v6.0.0"
 hooks = [
