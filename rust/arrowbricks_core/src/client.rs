@@ -457,6 +457,9 @@ pub const MAX_SESSIONS_PER_KEY: usize = 8;
 /// extension in the same interpreter already installed one) -- not a real
 /// failure for us either way, so ignored.
 fn install_default_crypto_provider() {
+    // rustls 0.23.48 deprecated the ring provider ("no support for post-quantum algorithms"); ring is chosen on
+    // purpose here (smaller build, see Cargo.toml), so the warning is allowed rather than the backend swapped (issue #29).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
