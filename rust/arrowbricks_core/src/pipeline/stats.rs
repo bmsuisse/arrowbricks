@@ -18,11 +18,11 @@ use crate::client::{
 
 /// Builds the closure `heartbeat::HeartbeatWait::with_cancel`/
 /// `heartbeat::HeartbeatStream::with_cancel` fire on `total_timeout_s`/
-/// cancellation -- shared by `lib.rs`'s `PyResultSet::fetchall_arrow_streamed`
+/// cancellation -- shared by `python/`'s `PyResultSet::fetchall_arrow_streamed`
 /// and `PyNdjsonStreamIter`'s `Running` state, the two Rust-side wrappers
 /// this design's cancellation feature plugs into (see `heartbeat.rs`'s own
 /// doc comments for exactly which two triggers that is). Lives here, not in
-/// `lib.rs`, specifically so this -- the actual mechanism those two triggers
+/// `python/`, specifically so this -- the actual mechanism those two triggers
 /// fire -- is constructible (and therefore testable against a real mock
 /// HTTP/Thrift server) from a plain `#[tokio::test]` with no PyO3/Python
 /// involved at all; see `tests/wiremock_pipeline.rs`/`tests/wiremock_thrift.rs`'s

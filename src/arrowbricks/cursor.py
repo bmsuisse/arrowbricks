@@ -90,7 +90,7 @@ class Cursor:
         # `_manifest_description` above) is only a pre-fetch estimate.
         # (name, type_name) pairs from `._core.ResultSet.schema()`, not a
         # `core.Table`'s own `.schema` property -- see that method's own doc
-        # comment (lib.rs) for why.
+        # comment (python/) for why.
         self._schema: list[tuple[str, str]] | None = None
         # fetchone()'s read-ahead buffer -- rows already pulled off the
         # underlying result but not yet returned to the caller.

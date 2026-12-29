@@ -161,7 +161,7 @@ impl<T: Send + 'static> HeartbeatWait<T> {
     /// on a clean `Ready`/`Err` completion of the wrapped future itself.
     ///
     /// The `bool` argument distinguishes the two triggers for the caller's
-    /// own benefit (`lib.rs`'s hook records "timeout" vs "cancelled" into
+    /// own benefit (`python/`'s hook records "timeout" vs "cancelled" into
     /// `QueryStatsAccumulator` *before* firing the actual cancel RPC/REST
     /// call) -- by the time this fires, the wrapped future may already be
     /// mid-drop or fully gone, so this is the last point anything outside

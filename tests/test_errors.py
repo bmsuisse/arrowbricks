@@ -1,6 +1,6 @@
 """Covers the typed exception hierarchy (`ArrowbricksError` and its
 `TransientError`/`AuthError`/`StatementError` subclasses, `_core`-defined via
-PyO3's `create_exception!` -- see `rust/arrowbricks_core/src/lib.rs`'s own
+PyO3's `create_exception!` -- see `rust/arrowbricks_core/src/python/error.rs`'s own
 "Typed error taxonomy" section) end to end through the real public API, not
 just at the Rust unit-test level. `retry_attempts`/`retry_max_wait_s` are
 used throughout purely to keep these tests fast (an exhausted-retries

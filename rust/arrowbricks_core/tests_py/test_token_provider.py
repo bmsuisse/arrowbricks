@@ -3,7 +3,7 @@
 This exists specifically because the bug it guards against is invisible to
 `cargo test`: calling a Python `token_provider` from inside a nested
 `tokio::spawn`-ed chunk-fetch worker task requires the right asyncio
-event-loop context to be propagated into that task (see lib.rs's
+event-loop context to be propagated into that task (see python/'s
 PyTokenProvider doc comment). `cargo test` never runs inside a real asyncio
 event loop with real nested task contexts, so this class of bug can only be
 caught by actually running the built extension against a real Python
