@@ -91,7 +91,7 @@ pub trait TokenProvider: Send + Sync {
     }
 }
 
-struct StaticToken(String);
+pub(crate) struct StaticToken(pub(crate) String);
 
 impl TokenProvider for StaticToken {
     fn get_token(&self) -> TokenFuture {
@@ -308,7 +308,21 @@ impl DbClient {
         Self::with_token_provider(host, warehouse_id, Arc::new(StaticToken(token.to_string())))
     }
 
+    /// # Panics
+    ///
+    /// Panics where [`DbClient::try_with_token_provider`] returns an error; so does [`DbClient::new`].
     pub fn with_token_provider(host: &str, warehouse_id: &str, token_provider: Arc<dyn TokenProvider>) -> Self {
+        Self::try_with_token_provider(host, warehouse_id, token_provider).expect("failed to build reqwest client")
+    }
+
+    /// # Errors
+    ///
+    /// Fails when no HTTP client can be built, in practice when the system has no CA certificates (a slim container).
+    pub fn try_with_token_provider(
+        host: &str,
+        warehouse_id: &str,
+        token_provider: Arc<dyn TokenProvider>,
+    ) -> Result<Self, ApiError> {
         install_default_crypto_provider();
         let host = host.trim_end_matches('/');
         // Only force https:// when no scheme was given at all -- same as
@@ -320,8 +334,12 @@ impl DbClient {
         } else {
             format!("https://{host}")
         };
-        Self {
-            http: Client::builder().build().expect("failed to build reqwest client"),
+        // Debug, not Display: reqwest's Display is only "builder error", without the cause.
+        let http = Client::builder()
+            .build()
+            .map_err(|e| ApiError::permanent(format!("failed to build the HTTP client: {e:?}")))?;
+        Ok(Self {
+            http,
             host,
             warehouse_id: warehouse_id.to_string(),
             token_provider,
@@ -377,7 +395,7 @@ impl DbClient {
             on_event: None,
             retry_attempts: RETRY_ATTEMPTS,
             retry_max_wait_s: RETRY_MAX_WAIT_S,
-        }
+        })
     }
 
     pub fn with_concurrency(mut self, n: usize) -> Self {

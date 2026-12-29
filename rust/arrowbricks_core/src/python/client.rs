@@ -14,21 +14,23 @@ use super::query_stats::PyEventSink;
 use super::result_set::{PyResultSet, column_pairs};
 use super::token_provider::PyTokenProvider;
 use crate::agent;
-use crate::client::{self, DbClient, EventSink, Protocol, TokenProvider};
+use crate::client::{self, DbClient, EventSink, Protocol, StaticToken, TokenProvider};
 use crate::pipeline;
+
+/// Representable, not just finite: `Duration::from_secs_f64` and `Instant::now() + d` both panic on
+/// values like 1e30.
+fn is_representable(seconds: f64) -> bool {
+    std::time::Duration::try_from_secs_f64(seconds)
+        .is_ok_and(|duration| std::time::Instant::now().checked_add(duration).is_some())
+}
 
 /// Reject invalid deadlines before spawning any work or consuming a result.
 #[pyfunction]
 pub(super) fn _validate_timeout(total_timeout_s: Option<f64>) -> PyResult<()> {
-    if let Some(seconds) = total_timeout_s {
-        let duration = std::time::Duration::try_from_secs_f64(seconds)
-            .ok()
-            .filter(|duration| std::time::Instant::now().checked_add(*duration).is_some());
-        if duration.is_none() {
-            return Err(PyValueError::new_err(
-                "total_timeout_s must be a finite, non-negative, representable number of seconds",
-            ));
-        }
+    if total_timeout_s.is_some_and(|seconds| !is_representable(seconds)) {
+        return Err(PyValueError::new_err(
+            "total_timeout_s must be a finite, non-negative, representable number of seconds",
+        ));
     }
     Ok(())
 }
@@ -160,12 +162,7 @@ impl PyDbClient {
             ("warehouse_confirmed_running_ttl_s", warehouse_confirmed_running_ttl_s),
             ("retry_max_wait_s", retry_max_wait_s),
         ] {
-            // Representable too, not just finite: `Duration::from_secs_f64` and
-            // `Instant::now() + d` both panic on values like 1e30.
-            let representable = std::time::Duration::try_from_secs_f64(seconds)
-                .ok()
-                .filter(|d| std::time::Instant::now().checked_add(*d).is_some());
-            if representable.is_none() {
+            if !is_representable(seconds) {
                 return Err(PyValueError::new_err(format!(
                     "{name} must be a finite, non-negative, representable number of seconds, got {seconds}"
                 )));
@@ -194,23 +191,21 @@ impl PyDbClient {
         // exception type" class of surprise this whole fix exists to close.
         let retry_attempts = u32::try_from(retry_attempts)
             .map_err(|_| PyValueError::new_err(format!("retry_attempts is too large: {retry_attempts}")))?;
-        let db_client = match (token, token_provider) {
+        let provider: Arc<dyn TokenProvider> = match (token, token_provider) {
             (Some(_), Some(_)) => {
                 return Err(PyValueError::new_err(
                     "Client needs exactly one of `token` or `token_provider`, not both",
                 ));
             }
-            (Some(t), None) => DbClient::new(&host, &warehouse_id, &t),
-            (None, Some(callable)) => {
-                let provider: Arc<dyn TokenProvider> = Arc::new(PyTokenProvider {
-                    callable,
-                    loops: Arc::new(LoopResolver::new()),
-                });
-                DbClient::with_token_provider(&host, &warehouse_id, provider)
-            }
+            (Some(t), None) => Arc::new(StaticToken(t)),
+            (None, Some(callable)) => Arc::new(PyTokenProvider {
+                callable,
+                loops: Arc::new(LoopResolver::new()),
+            }),
             (None, None) => return Err(PyValueError::new_err("Client needs either `token` or `token_provider`")),
         };
-        let mut db_client = db_client
+        let mut db_client = DbClient::try_with_token_provider(&host, &warehouse_id, provider)
+            .map_err(api_error_to_pyerr)?
             .with_concurrency(chunk_fetch_concurrency)
             .with_http_timeout(http_timeout)
             .with_wait_timeout(wait_timeout)
