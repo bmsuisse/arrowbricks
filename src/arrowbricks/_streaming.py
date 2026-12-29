@@ -259,3 +259,4 @@ async def stream_query_json(
                 continue
             for line in cast("list[str]", item):
                 yield line
+            del item  # free this page before the next one is built

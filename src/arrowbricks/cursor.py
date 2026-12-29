@@ -71,6 +71,7 @@ def _table_to_rows(table: Any) -> list[Row]:
             "`pip install arrowbricks[arro3]`, or use fetchall_arrow/fetchmany_arrow instead, "
             "which don't need it"
         ) from exc
+    del table  # free the Arrow buffers before the row tuples are built
     return list(zip(*columns, strict=True))
 
 
