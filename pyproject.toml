@@ -15,7 +15,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
-arrowbricks = "arrowbricks.cli:main"
+arrowbricks = "arrowbricks.cli:run"
 
 [project.optional-dependencies]
 # Row materialization converts our capsule table through arro3-core.

@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from typing import NoReturn
 
@@ -139,4 +140,21 @@ def main(argv: list[str] | None = None) -> int:
             )
             + "\n"
         )
+        # ponytail: fixed wait for the background cancel request to go out; join it if the core ever exposes it.
+        time.sleep(1)
         return 130
+
+
+def run() -> NoReturn:
+    """Process entry point: `main`, then exit without interpreter shutdown.
+
+    A Rust worker thread can still be finishing the query, and one that asks for the GIL during shutdown crashes
+    Python 3.12 (SIGSEGV/SIGABRT) after the result was already printed.
+    """
+    code = main()
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except OSError:  # the reader closed the pipe; same code as Python's own shutdown
+        code = 120
+    os._exit(code)
