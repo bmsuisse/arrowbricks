@@ -1,4 +1,23 @@
 # Changelog
+## 6.6.0 2026-12-30
+Less memory and CPU, measured against a local mock server:
+- `fetchall()` peaks at 151 instead of 174 MiB RSS on 300k x 6 rows.
+- `stream_query_json` peaks 11% lower on wide rows and spends about 15% less CPU
+  on mixed columns.
+- `download_volume_file` spends 16% less CPU on a 128 MiB file.
+
+The extension is now built with `opt-level=3`, so the Linux x86_64 wheel grows from
+2.7 to 3.4 MB.
+
+Fix: without CA certificates (slim containers) `DatabricksClient()` raises
+`ArrowbricksError` instead of a `PanicException`, which `except Exception` does not
+catch.
+
+Rust crate: the Arrow types in its API now come from arrow 60 (was 59), so a project
+that passes them on must update its own `arrow-*` dependencies too. New
+`DbClient::try_with_token_provider` returns an error where the infallible constructors
+panic.
+
 ## 6.5.0 2026-11-30
 The Python-free Rust client is now published to [crates.io](https://crates.io/crates/arrowbricks)
 automatically: `release.yml` publishes the `arrowbricks` crate (trusted
