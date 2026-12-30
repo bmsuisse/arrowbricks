@@ -96,7 +96,7 @@ const MAX_PREALLOC: usize = 256 << 20;
 /// Reads the body into one buffer sized from `Content-Length`. Frames are
 /// freed as they are consumed, so a chunk peaks at about its own size instead
 /// of the ~2x `Response::bytes()` reaches while joining collected frames.
-async fn read_body(mut resp: reqwest::Response) -> Result<Bytes, reqwest::Error> {
+pub(super) async fn read_body(mut resp: reqwest::Response) -> Result<Bytes, reqwest::Error> {
     // The header is untrusted: reserve at most `MAX_PREALLOC`, and if that
     // reservation fails (address-space limits) or there is no length, fall
     // back to `bytes()` instead of aborting the process on allocation failure.
@@ -151,7 +151,7 @@ impl DbClient {
             // actually received off the wire, which is exactly the smaller,
             // (usually) LZ4-compressed size `compress_results` exists to
             // shrink -- see `QueryStats.bytes_downloaded`'s own doc comment
-            // in `lib.rs`.
+            // in `python/`.
             stats.bytes_downloaded.fetch_add(bytes.len() as u64, Ordering::Relaxed);
             if !compressed {
                 return Ok(bytes);

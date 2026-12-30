@@ -124,25 +124,15 @@ needless_collect = "warn"
 debug = "line-tables-only"
 
 [profile.release]
-# opt-level="s" over the implicit default (3) or "z" -- a size-vs-speed
-# tradeoff previously rejected here on the reasoning that "3" was what the
-# perf benchmarks were run against and hadn't been re-measured against "s"/
-# "z". Actually measured, both ends of that tradeoff: a 400k-row/41-column
-# local decode (no network, isolates CPU cost) averaged 35.4ms at
-# opt-level=3, 34.3ms at "s" (noise-level difference, not a real cost), and
-# 70.7ms at "z" (a real ~2x regression) -- confirmed via a real-warehouse
-# benchmark too, where opt-level made no measurable difference at all
-# (network/warehouse time dominates wall-clock there regardless). "s" is a
-# free ~20% .so size cut (12.8 MiB -> 10.3 MiB after also dropping
-# reqwest's `http2` feature below) with no measured speed cost anywhere
-# tested; "z" trades real decode speed for a further cut and isn't worth
-# it for a crate whose whole selling point is decode speed. strip + lto +
-# codegen-units=1 remain pure wins with no tradeoff at all: less debuginfo
-# and better cross-crate dead-code elimination, not slower code.
+# opt-level=3, not "s": NDJSON streaming used 15% less CPU on mixed columns and
+# 5% less on wide rows (local replay, Linux x86_64, 2026-12-29), for a wheel of
+# 3.4 MB instead of 2.7 MB. An earlier switch to "s" had only measured Arrow
+# decode, where the two are equal (35.4 ms vs 34.3 ms); "z" doubled it (70.7 ms).
+# strip + lto + codegen-units=1 shrink the binary without slowing the code.
 # panic = "abort" is NOT an option here even though it'd shrink the binary --
 # pyo3 relies on unwinding (catch_unwind) to turn a Rust panic into a Python
 # exception at the FFI boundary instead of aborting the whole interpreter.
-opt-level = "s"
+opt-level = 3
 strip = true
 lto = true
 codegen-units = 1

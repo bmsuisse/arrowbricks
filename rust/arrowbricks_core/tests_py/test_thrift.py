@@ -204,7 +204,7 @@ async def test_thrift_is_the_default_protocol_when_omitted(mock_thrift_server):
     at all must still speak Thrift, not fall back to SEA. `ThriftMockServer`
     only understands Thrift wire bytes, so this fails loudly (a
     protocol-mismatch error, not a silently wrong result) if the PyO3
-    `#[pyo3(signature = ...)]` default in `lib.rs` ever reverts."""
+    `#[pyo3(signature = ...)]` default in `python/` ever reverts."""
     server = mock_thrift_server(WAREHOUSE_ID)
     _install_open_session(server)
 

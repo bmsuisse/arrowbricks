@@ -1,6 +1,6 @@
 """Covers the typed exception hierarchy (`ArrowbricksError` and its
 `TransientError`/`AuthError`/`StatementError` subclasses, `_core`-defined via
-PyO3's `create_exception!` -- see `rust/arrowbricks_core/src/lib.rs`'s own
+PyO3's `create_exception!` -- see `rust/arrowbricks_core/src/python/error.rs`'s own
 "Typed error taxonomy" section) end to end through the real public API, not
 just at the Rust unit-test level. `retry_attempts`/`retry_max_wait_s` are
 used throughout purely to keep these tests fast (an exhausted-retries
@@ -9,6 +9,10 @@ policy) -- `tests/test_retry.py` is where those two kwargs are actually
 under test."""
 
 from __future__ import annotations
+
+import os
+import subprocess
+import sys
 
 import pytest
 from conftest import WAREHOUSE_ID, Response
@@ -149,3 +153,19 @@ async def test_generic_400_raises_plain_arrowbricks_error(mock_volume_files):
 
     assert not isinstance(exc_info.value, (AuthError, StatementError, TransientError))
     assert isinstance(exc_info.value, RuntimeError)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="only Linux reads its CA certificates from SSL_CERT_FILE/_DIR")
+def test_missing_ca_certificates_raise_a_catchable_error(tmp_path):
+    """Used to be a Rust panic, i.e. a `PanicException` that `except Exception` does not catch."""
+    code = (
+        "import arrowbricks\n"
+        "try: arrowbricks.DatabricksClient('https://x.example', 'w', token='t')\n"
+        "except arrowbricks.ArrowbricksError as e: print(e)"
+    )
+    env = {**os.environ, "SSL_CERT_FILE": str(tmp_path / "none.pem"), "SSL_CERT_DIR": str(tmp_path)}
+    result = subprocess.run(  # noqa: S603 -- controlled arguments, no shell
+        [sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=60, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert "No CA certificates" in result.stdout

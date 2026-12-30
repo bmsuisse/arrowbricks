@@ -8,6 +8,7 @@ use bytes::Bytes;
 use reqwest::StatusCode;
 
 use super::DbClient;
+use super::download::read_body;
 use super::error::ApiError;
 
 /// Slowest sustained upload rate the PUT deadline tolerates (1 MiB/s). The
@@ -77,7 +78,7 @@ impl DbClient {
                 return Err(ApiError::from_status(status, &text, true));
             }
             let deadline = upload_deadline(self.http_timeout, resp.content_length().unwrap_or(0) as usize);
-            tokio::time::timeout(deadline, resp.bytes())
+            tokio::time::timeout(deadline, read_body(resp))
                 .await
                 .map_err(|_| ApiError::permanent("volume download timed out reading body"))?
                 .map_err(|e| ApiError::from_reqwest(e, true))
