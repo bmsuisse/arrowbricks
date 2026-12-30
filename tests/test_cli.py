@@ -341,7 +341,8 @@ async def test_cli_deadline_error_is_json_on_stderr(cli_warehouse):
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX SIGINT process delivery")
 async def test_cli_interrupt_is_actionable_json_without_traceback(cli_warehouse):
-    protocol, env, submitted, server = cli_warehouse
+    protocol, env, _, server = cli_warehouse
+    polled, cancelled = [], []
     if protocol == "sea":
         route = next(
             route
@@ -356,9 +357,14 @@ async def test_cli_interrupt_is_actionable_json_without_traceback(cli_warehouse)
 
         route.mock(side_effect=pending)
         server.get("/api/2.0/sql/statements/cli-pending").mock(
-            Response(json_body={"statement_id": "cli-pending", "status": {"state": "RUNNING"}})
+            side_effect=lambda req: (
+                polled.append(req)
+                or Response(json_body={"statement_id": "cli-pending", "status": {"state": "RUNNING"}})
+            )
         )
-        server.post("/api/2.0/sql/statements/cli-pending/cancel").mock(Response(json_body={}))
+        server.post("/api/2.0/sql/statements/cli-pending/cancel").mock(
+            side_effect=lambda req: cancelled.append(req) or Response(json_body={})
+        )
     else:
         original = server.handler.execute_statement
 
@@ -367,7 +373,12 @@ async def test_cli_interrupt_is_actionable_json_without_traceback(cli_warehouse)
             return tm.execute_statement_resp(direct=tm.DirectResults(operation_state=tm.OperationState.RUNNING_STATE))
 
         server.handler.execute_statement = pending
-        server.handler.get_operation_status = lambda req: tm.operation_status_resp(tm.OperationState.RUNNING_STATE)
+        server.handler.get_operation_status = lambda req: (
+            polled.append(req) or tm.operation_status_resp(tm.OperationState.RUNNING_STATE)
+        )
+        server.handler.cancel_operation = lambda req: (
+            cancelled.append(req) or tm.ttypes.TCancelOperationResp(status=tm.ok_status())
+        )
     command = [sys.executable, "-m", "arrowbricks", "--protocol", protocol, "-c", "SELECT * FROM t"]
     process = subprocess.Popen(  # noqa: S603 -- controlled arguments, no shell
         command,
@@ -379,9 +390,9 @@ async def test_cli_interrupt_is_actionable_json_without_traceback(cli_warehouse)
     )
     try:
         deadline = asyncio.get_running_loop().time() + 5
-        while not submitted and process.poll() is None and asyncio.get_running_loop().time() < deadline:
+        while not polled and process.poll() is None and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(0.01)
-        assert submitted
+        assert polled  # from here on the client knows which statement to cancel
         process.send_signal(signal.SIGINT)
         stdout, stderr = process.communicate(timeout=10)
     finally:
@@ -389,6 +400,7 @@ async def test_cli_interrupt_is_actionable_json_without_traceback(cli_warehouse)
             process.kill()
             process.communicate(timeout=5)
     assert process.returncode == 130 and stdout == ""
+    assert cancelled, "the query must not keep running on the warehouse"
     error = json.loads(stderr)
     assert error["category"] == "interrupted" and error["next_step"]
     assert "Traceback" not in stderr

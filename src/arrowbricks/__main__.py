@@ -1,5 +1,5 @@
 """Run the installed CLI with python -m arrowbricks."""
 
-from .cli import main
+from .cli import run
 
-raise SystemExit(main())
+run()
